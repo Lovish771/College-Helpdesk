@@ -67,7 +67,7 @@ export default function ChatWindow({ chat, go, isAuthenticated, onOpenAuth }) {
         </div>
       </div>
 
-      {/* Scrollable conversation history - Isolated internal scroll container */}
+      {/* Scrollable conversation history - Left-biased alignment for professional conversational layout */}
       <div
         ref={scrollContainerRef}
         onScroll={handleScroll}
@@ -75,7 +75,7 @@ export default function ChatWindow({ chat, go, isAuthenticated, onOpenAuth }) {
         role="log"
         aria-live="polite"
       >
-        <div className="mx-auto max-w-4xl space-y-4 pb-8">
+        <div className="w-full max-w-4xl mr-auto space-y-4 pb-8 pl-0 sm:pl-1 lg:pl-3">
           {safeMessages.map((m) => (
             <ChatMessage
               key={m.id}

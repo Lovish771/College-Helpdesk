@@ -77,8 +77,8 @@ export default function FloatingAiAssistant({ go, page }) {
   const [isEdgeSnapped, setIsEdgeSnapped] = useState(false);
   const [snapSide, setSnapSide] = useState('right'); // 'left' | 'right'
 
-  // Free-stretch size & draggable position for open chat box
-  const [panelDim, setPanelDim] = useState({ w: 420, h: 460 });
+  // Free-stretch size & draggable position for open chat box (increased 25% for comfortable viewing)
+  const [panelDim, setPanelDim] = useState({ w: 525, h: 575 });
   const [panelPos, setPanelPos] = useState({ x: 20, y: 80 });
   const closeTimerRef = useRef(null);
 
@@ -515,9 +515,9 @@ export default function FloatingAiAssistant({ go, page }) {
             className="px-4 py-3 flex items-center justify-between shrink-0 relative z-10 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/80 cursor-grab active:cursor-grabbing"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="relative w-11 h-11 shrink-0 flex items-center justify-center">
+              <div className="relative w-12 h-12 shrink-0 flex items-center justify-center">
                 <ThreeAiOrb
-                  size={44}
+                  size={52}
                   state={orbState}
                   enableLookAt={false}
                 />
@@ -707,9 +707,9 @@ export default function FloatingAiAssistant({ go, page }) {
           <span className="pointer-events-none hidden sm:inline-flex items-center gap-1.5 absolute right-full mr-2 top-1/2 -translate-y-1/2 px-3 py-1 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold whitespace-nowrap shadow-md opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-150">
             Ask AI
           </span>
-          <div className="relative filter drop-shadow-[0_10px_18px_rgba(15,23,42,0.18)] dark:drop-shadow-[0_10px_18px_rgba(249,115,22,0.28)]">
+          <div className="relative filter drop-shadow-[0_12px_22px_rgba(15,23,42,0.20)] dark:drop-shadow-[0_12px_22px_rgba(249,115,22,0.32)]">
             <ThreeAiOrb
-              size={64}
+              size={80}
               state={orbState}
               enableLookAt={true}
             />

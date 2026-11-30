@@ -22,9 +22,38 @@ const INTENTS = [
 ];
 
 const findProgram = (t) => {
+  const norm = (t || '').toLowerCase().replace(/[().,/]+/g, ' ').replace(/\s+/g, ' ').trim();
+  
+  // High-priority colloquial / alias matches (e.g. "ai ml", "aiml", "btech ai & ml")
+  const aliasMap = [
+    ['btech-aiml', /\b(?:ai\s*(&|and|\/)?\s*ml|aiml|b\.?\s*tech\s*ai|b\.?\s*tech\s*ml|artificial\s*intelligence|machine\s*learning)\b/i],
+    ['btech-ds', /\b(?:data\s*science|datascience|big\s*data|b\.?\s*tech\s*ds)\b/i],
+    ['btech-cyber', /\b(?:cyber\s*sec(?:urity)?|cybersecurity|ethical\s*hacking|information\s*security)\b/i],
+    ['btech-cloud', /\b(?:cloud\s*computing|cloud\s*systems|b\.?\s*tech\s*cloud)\b/i],
+    ['btech-fullstack', /\b(?:full\s*stack|fullstack|web\s*dev(?:elopment)?)\b/i],
+    ['btech-cse-hons', /\b(?:cse\s*hons|computer\s*science\s*hons|b\.?\s*tech\s*cse\s*hons)\b/i],
+    ['btech-cse', /\b(?:cse\s*core|b\.?\s*tech\s*cse|computer\s*science|b\.?\s*tech\s*computer\s*science|\bcse\b)\b/i],
+    ['bca-hons', /\bbca\s*hons\b/i],
+    ['bca', /\bbca\b/i],
+    ['mca', /\bmca\b/i],
+    ['mba', /\bmba\b/i],
+    ['bba-hons', /\bbba\s*hons\b/i],
+    ['bba', /\bbba\b/i],
+    ['bcom-hons', /\bb\.?\s*com\b/i],
+    ['bsc-agri', /\b(?:bsc\s*agri|b\.?\s*sc\s*agri|agriculture)\b/i],
+    ['bpharm', /\b(?:b\.?\s*pharm|pharmacy)\b/i],
+  ];
+
+  for (const [pid, pat] of aliasMap) {
+    if (pat.test(t) || pat.test(norm)) {
+      const match = programs.find((p) => p.id === pid);
+      if (match) return match;
+    }
+  }
+
   // Check specializations and specific programs before generic core CSE
   const sorted = [...programs].sort((a, b) => (a.id === 'btech-cse' ? 1 : b.id === 'btech-cse' ? -1 : b.short.length - a.short.length));
-  return sorted.find((p) => new RegExp(p.match, 'i').test(t));
+  return sorted.find((p) => new RegExp(p.match, 'i').test(t) || new RegExp(p.match, 'i').test(norm));
 };
 
 const findComparingPrograms = (t) => {

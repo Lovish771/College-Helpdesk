@@ -88,12 +88,37 @@ class IntentDetector:
         return 'unknown', 0.20, None
     
     def extract_program(self, message):
-        """Extract program reference from message using name, short_name, or regex pattern"""
+        """Extract program reference from message using name, short_name, aliases, or regex pattern"""
         sorted_programs = self._get_sorted_programs()
+        prog_by_id = {p.id: p for p in sorted_programs}
         msg_lower = message.lower()
         msg_norm = re.sub(r'[().,/]+', ' ', msg_lower)
         msg_norm = re.sub(r'\s+', ' ', msg_norm).strip()
         
+        # High-priority colloquial / alias matches (e.g. "ai ml", "aiml", "btech ai & ml")
+        alias_map = [
+            ('btech-aiml', r'\b(?:ai\s*(&|and|/)?\s*ml|aiml|b\.?\s*tech\s*ai|b\.?\s*tech\s*ml|artificial\s*intelligence|machine\s*learning)\b'),
+            ('btech-ds', r'\b(?:data\s*science|datascience|big\s*data|b\.?\s*tech\s*ds)\b'),
+            ('btech-cyber', r'\b(?:cyber\s*sec(?:urity)?|cybersecurity|ethical\s*hacking|information\s*security)\b'),
+            ('btech-cloud', r'\b(?:cloud\s*computing|cloud\s*systems|b\.?\s*tech\s*cloud)\b'),
+            ('btech-fullstack', r'\b(?:full\s*stack|fullstack|web\s*dev(?:elopment)?)\b'),
+            ('btech-cse-hons', r'\b(?:cse\s*hons|computer\s*science\s*hons|b\.?\s*tech\s*cse\s*hons)\b'),
+            ('btech-cse', r'\b(?:cse\s*core|b\.?\s*tech\s*cse|computer\s*science|b\.?\s*tech\s*computer\s*science|\bcse\b)\b'),
+            ('bca-hons', r'\bbca\s*hons\b'),
+            ('bca', r'\bbca\b'),
+            ('mca', r'\bmca\b'),
+            ('mba', r'\bmba\b'),
+            ('bba-hons', r'\bbba\s*hons\b'),
+            ('bba', r'\bbba\b'),
+            ('bcom-hons', r'\bb\.?\s*com\b'),
+            ('bsc-agri', r'\b(?:bsc\s*agri|b\.?\s*sc\s*agri|agriculture)\b'),
+            ('bpharm', r'\b(?:b\.?\s*pharm|pharmacy)\b'),
+        ]
+        for pid, pat in alias_map:
+            if re.search(pat, msg_lower, re.IGNORECASE) or re.search(pat, msg_norm, re.IGNORECASE):
+                if pid in prog_by_id:
+                    return prog_by_id[pid]
+
         # 1. Exact match with short_name or full name (specific first)
         for program in sorted_programs:
             short_l = program.short_name.lower()

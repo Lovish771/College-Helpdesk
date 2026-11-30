@@ -129,6 +129,35 @@ function FormattedText({ text }) {
 function ChatMessageComponent({ m, sessionId, onRetry, onContact }) {
   const [copied, setCopied] = useState(false);
   const [feedback, setFeedback] = useState(null); // 'like' | 'dislike'
+  const isBot = m.role === 'bot';
+
+  // ChatGPT-style streaming typewriter animation for new bot responses
+  const fullText = m.text || '';
+  const [displayedLength, setDisplayedLength] = useState(() => {
+    if (!isBot) return fullText.length;
+    // Animate only if new/recent (within 12 seconds)
+    const isRecent = !m.timestamp || (Date.now() - new Date(m.timestamp).getTime() < 12000);
+    return isRecent && fullText.length > 25 ? Math.min(25, fullText.length) : fullText.length;
+  });
+
+  useEffect(() => {
+    if (!isBot || displayedLength >= fullText.length) return;
+    const interval = setInterval(() => {
+      setDisplayedLength((prev) => {
+        const step = Math.max(4, Math.floor((fullText.length - prev) / 10));
+        const next = prev + step;
+        if (next >= fullText.length) {
+          clearInterval(interval);
+          return fullText.length;
+        }
+        return next;
+      });
+    }, 20);
+    return () => clearInterval(interval);
+  }, [isBot, displayedLength, fullText.length]);
+
+  const isTyping = isBot && displayedLength < fullText.length;
+  const renderedText = isBot ? fullText.slice(0, displayedLength) : fullText;
 
   if (m.role === 'system') {
     return (
@@ -140,11 +169,9 @@ function ChatMessageComponent({ m, sessionId, onRetry, onContact }) {
     );
   }
 
-  const isBot = m.role === 'bot';
-
   const handleCopy = () => {
     if (navigator?.clipboard?.writeText) {
-      navigator.clipboard.writeText(m.text);
+      navigator.clipboard.writeText(fullText);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }
@@ -177,20 +204,31 @@ function ChatMessageComponent({ m, sessionId, onRetry, onContact }) {
         </div>
       )}
 
-      {/* Bubble Container */}
-      <div className={`flex flex-col ${isBot ? 'w-full max-w-full sm:max-w-[92%] items-start' : 'max-w-[85%] sm:max-w-[75%] items-end'}`}>
+      {/* Bubble Container - Clean left-sided bias for AI responses */}
+      <div className={`flex flex-col ${isBot ? 'w-full max-w-full sm:max-w-[88%] lg:max-w-[82%] items-start' : 'max-w-[85%] sm:max-w-[75%] items-end'}`}>
         <div
-          className={`px-4 py-3.5 sm:px-5 sm:py-4 rounded-2xl transition-colors ${
+          onClick={() => {
+            if (isTyping) setDisplayedLength(fullText.length);
+          }}
+          className={`px-4 py-3.5 sm:px-5 sm:py-4 rounded-2xl transition-colors cursor-default ${
             isBot
               ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 border border-slate-200/80 dark:border-slate-800 shadow-[0_6px_24px_-8px_rgba(15,23,42,0.08)] dark:shadow-[0_6px_24px_-8px_rgba(0,0,0,0.45)] rounded-tl-sm w-full'
               : 'bg-gradient-to-br from-orange-600 to-amber-600 text-white rounded-tr-sm font-medium shadow-md shadow-orange-600/20'
           }`}
         >
-          {/* Formatted body */}
+          {/* Formatted body with typewriter streaming indicator */}
           {isBot ? (
-            <FormattedText text={m.text} />
+            <div className="relative">
+              <FormattedText text={renderedText} />
+              {isTyping && (
+                <span
+                  className="inline-block w-1.5 h-3.5 ml-1 bg-orange-500 animate-pulse rounded-xs align-middle"
+                  aria-hidden="true"
+                />
+              )}
+            </div>
           ) : (
-            <p className="text-[13px] sm:text-[13.5px] whitespace-pre-wrap leading-relaxed font-sans">{sanitizeInput(m.text)}</p>
+            <p className="text-[13px] sm:text-[13.5px] whitespace-pre-wrap leading-relaxed font-sans">{sanitizeInput(fullText)}</p>
           )}
 
           {/* Action button if needed */}
@@ -207,11 +245,7 @@ function ChatMessageComponent({ m, sessionId, onRetry, onContact }) {
 
           {/* Message Footer Utilities for Bot (Copy + Helpful Thumbs) */}
           {isBot && (
-            <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-400 gap-2">
-              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                From this site's LPU reference data
-              </span>
-
+            <div className="mt-3 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end text-xs text-slate-400 gap-2">
               <div className="flex items-center gap-2">
                 <button
                   type="button"

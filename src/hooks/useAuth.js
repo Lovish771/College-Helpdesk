@@ -196,9 +196,9 @@ export function AuthProvider({ children }) {
     user,
     token,
     loading,
-    isAuthenticated: Boolean(token),
+    isAuthenticated: Boolean(token && user),
     // Admin UI requires a live session, not just a remembered profile.
-    isAdmin: Boolean(token) && checkIsAdmin(user),
+    isAdmin: Boolean(token && user) && checkIsAdmin(user),
     sendOtp,
     verifyOtp,
     adminLogin,

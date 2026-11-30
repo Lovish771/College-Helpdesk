@@ -316,16 +316,16 @@ export default function Navbar({
             )}
 
             {/* Authentication Button / User Dropdown */}
-            {isAuthenticated ? (
+            {isAuthenticated && user ? (
               <div className="relative" ref={userRef}>
                 <button
                   type="button"
                   onClick={() => setUserDropdownOpen(!userDropdownOpen)}
                   className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-orange-500 to-amber-600 text-white font-extrabold text-[11px] sm:text-xs flex items-center justify-center shadow-md ring-2 ring-orange-500/30 cursor-pointer active:scale-95 transition-all"
                   aria-expanded={userDropdownOpen}
-                  title={user.name || user.email}
+                  title={user?.name || user?.email || 'User Profile'}
                 >
-                  {(user.email ? user.email.trim()[0].toUpperCase() : (user.name ? user.name.trim()[0].toUpperCase() : 'U'))}
+                  {(user?.email ? user.email.trim()[0].toUpperCase() : (user?.name ? user.name.trim()[0].toUpperCase() : 'U'))}
                 </button>
 
                 {userDropdownOpen && (
@@ -337,8 +337,8 @@ export default function Navbar({
                     }`}
                   >
                     <div className="p-2.5 border-b border-slate-100 dark:border-slate-800/80 mb-1">
-                      <p className="font-bold text-slate-900 dark:text-white truncate">{user.name}</p>
-                      <p className="text-[11px] text-slate-400 font-mono truncate">{user.email}</p>
+                      <p className="font-bold text-slate-900 dark:text-white truncate">{user?.name || 'Verified Student'}</p>
+                      <p className="text-[11px] text-slate-400 font-mono truncate">{user?.email || ''}</p>
                       <span className={`inline-block mt-1 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${
                         isAdmin ? 'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
                       }`}>
@@ -398,11 +398,12 @@ export default function Navbar({
               <button
                 type="button"
                 onClick={() => onOpenAuth && onOpenAuth()}
-                className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-orange-500 to-amber-600 text-white font-extrabold text-[11px] sm:text-xs flex items-center justify-center shadow-md ring-2 ring-orange-500/30 cursor-pointer active:scale-95 transition-all"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white font-bold text-xs shadow-md shadow-orange-600/20 cursor-pointer active:scale-95 transition-all"
                 title="Sign In / Register"
                 aria-label="Sign In"
               >
-                AD
+                <UserIcon size={13} />
+                <span className="hidden sm:inline">Sign In</span>
               </button>
             )}
 
@@ -514,7 +515,13 @@ export default function Navbar({
                 type="button"
                 onClick={() => {
                   setShowSignOutConfirm(false);
+                  setUserDropdownOpen(false);
+                  setMoreOpen(false);
+                  setOpen(false);
                   logout();
+                  if (page === 'admin') {
+                    go('home');
+                  }
                 }}
                 className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md shadow-rose-600/25 transition-all cursor-pointer"
               >
