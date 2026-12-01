@@ -38,10 +38,11 @@ export default {
       },
 
       fontFamily: {
-        // Deliberate pairing: Inter for text, Plus Jakarta Sans for headings.
-        sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-        display: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
-        accent: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+        // Deliberate editorial pairing: Bricolage Grotesque display + Plus Jakarta Sans body + JetBrains Mono data
+        sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        display: ['"Bricolage Grotesque"', '"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+        accent: ['"Bricolage Grotesque"', '"Plus Jakarta Sans"', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
 
       // A fixed scale: 14 / 16 / 20 / 28 / 40.

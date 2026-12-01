@@ -3,14 +3,39 @@
 @tailwind utilities;
 
 /* ─────────────────────────────────────────────────────────────
-   Design system
-
-   Type   : Inter (text) + Plus Jakarta Sans (headings), weights 400-600
-   Scale  : 14 / 16 / 20 / 28 / 40
-   Colour : one primary (orange-600), slate neutrals, status greens/reds
-   Space  : 8px grid, 1200px content cap
-   Radius : 6-10px. Depth is a 1px border, not a shadow.
+   Design Elevate Token Layer
+   Direction : Soft Modern + Institutional Editorial Precision
+   Type      : Bricolage Grotesque (display) + Plus Jakarta Sans (body) + JetBrains Mono
+   Palette   : Warm Alabaster (#FAF9F6) / Deep Obsidian (#070B14) + Terracotta (#C2410C)
    ───────────────────────────────────────────────────────────── */
+:root {
+  --bg-canvas: #FAF9F6;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F3F2EE;
+  --text-primary: #111827;
+  --text-secondary: #4B5563;
+  --text-muted: #6B7280;
+  --accent: #C2410C;
+  --accent-hover: #9A3412;
+  --border-subtle: #E5E7EB;
+  --shadow-card: 0 1px 2px rgba(17, 24, 39, 0.04), 0 8px 24px -12px rgba(194, 65, 12, 0.08);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-base: 240ms;
+}
+
+.dark {
+  --bg-canvas: #070B14;
+  --bg-surface: #0D131F;
+  --bg-subtle: #131B2E;
+  --text-primary: #F8FAFC;
+  --text-secondary: #CBD5E1;
+  --text-muted: #94A3B8;
+  --accent: #FB923C;
+  --accent-hover: #F97316;
+  --border-subtle: #1E293B;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 14px 32px -16px rgba(0, 0, 0, 0.65);
+}
 
 @layer base {
   *, *::before, *::after { box-sizing: border-box; }
@@ -21,7 +46,9 @@
   }
 
   body {
-    @apply font-sans text-body text-slate-700 dark:text-slate-300 bg-[#F8FAFC] dark:bg-slate-950 antialiased;
+    @apply font-sans text-body antialiased;
+    background-color: var(--bg-canvas);
+    color: var(--text-secondary);
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -164,6 +191,15 @@
   /* ── Section heading ─────────────────────────────────────── */
   .eyebrow {
     @apply text-xs font-medium uppercase tracking-wide text-orange-700 dark:text-orange-400;
+  }
+
+  /* Signature Effect #2: Restrained architectural dot-grid for hero */
+  .bg-dot-grid {
+    background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  .dark .bg-dot-grid {
+    background-image: radial-gradient(rgba(248, 250, 252, 0.07) 1px, transparent 1px);
   }
 }
 
