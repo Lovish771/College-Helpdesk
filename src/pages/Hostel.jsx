@@ -618,7 +618,7 @@ export default function Hostel() {
       {/* ── RELATIVE NAVIGATION BAR (NATURAL PAGE FLOW - NO STICKY OVERLAP) ── */}
       <div className="relative z-10 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-xs">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto py-2 sm:py-2.5 no-scrollbar scrollbar-none touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 py-2 sm:py-2.5">
             {NAV_SECTIONS.map((sec) => {
               const Icon = sec.icon;
               const isActive = activeSection === sec.id;
@@ -653,7 +653,7 @@ export default function Hostel() {
       </div>
 
       {/* ── MAIN CONTENT CONTAINER ── */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-10">
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: STUDIO VS STANDARD COMPARISON MATRIX
         ═══════════════════════════════════════════════════════════════════ */}
@@ -1465,7 +1465,7 @@ export default function Hostel() {
             </div>
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 }

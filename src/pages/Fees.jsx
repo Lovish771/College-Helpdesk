@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   HelpCircle,
   ArrowRight,
-  Download,
   Percent,
   ShieldCheck,
   Calculator,
@@ -15,12 +14,13 @@ import {
   UtensilsCrossed,
   Award,
   SlidersHorizontal,
-  IndianRupee
+  IndianRupee,
+  MessageCircle
 } from 'lucide-react'
 import { programs, fees } from '../data/mockData'
 import { HOSTEL_RATES, MESS_RATES } from '../data/feeConstants'
 
-export default function Fees() {
+export default function Fees({ go, ask }) {
   const [activeTab, setActiveTab] = useState('program-fees') // 'program-fees' | 'estimator' | 'hostel'
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedDiscipline, setSelectedDiscipline] = useState('All')
@@ -28,18 +28,18 @@ export default function Fees() {
   // Degree Estimator State
   const [calcProgramId, setCalcProgramId] = useState('btech-cse')
   const [scholarshipTier, setScholarshipTier] = useState('cat1') // 'none' | 'cat1' | 'cat2' | 'cat3' | 'custom'
-  const [customScholarshipPercent, setCustomScholarshipPercent] = useState(25)
+  const [customScholarshipPercent, setCustomScholarshipPercent] = useState(30)
   const [customInputMode, setCustomInputMode] = useState('percent') // 'percent' | 'net_fee'
   const [directNetTuition, setDirectNetTuition] = useState('')
   const [concessionType, setConcessionType] = useState('none') // 'none' | 'defense' | 'alumni'
 
-  // Residential & Mess State (synced with Hostel.jsx rates in feeConstants.js)
+  // Residential & Mess State (full annual 10-month session rates synced with Hostel.jsx)
   const [includeHostel, setIncludeHostel] = useState(false)
+  const [estimatorRoomCategory, setEstimatorRoomCategory] = useState('Standard AC')
   const [selectedHostelRoom, setSelectedHostelRoom] = useState('ac-2')
   const [selectedMessPlan, setSelectedMessPlan] = useState('std-veg')
   const [hostelCategoryFilter, setHostelCategoryFilter] = useState('All')
 
-  // Parse numeric semester tuition from mockData fee string
   const getProgramTuition = (programId) => {
     const feeObj = fees[programId]
     if (feeObj?.tuition) {
@@ -51,25 +51,23 @@ export default function Fees() {
     return 120000
   }
 
-  // Parse duration years from string like "4 Years (8 Semesters)"
   const getDurationYears = (durationStr) => {
     if (!durationStr) return 4
     const match = durationStr.match(/(\d+)\s*Year/)
     return match ? parseInt(match[1], 10) : 4
   }
 
-  // Extract Disciplines
   const disciplines = useMemo(() => {
     const list = new Set(programs.map(p => p.tags?.[0] || 'General'))
     return ['All', ...Array.from(list)]
   }, [])
 
-  // Filter Programs
   const filteredPrograms = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
     return programs.filter(p => {
       const tagStr = (p.tags || []).join(' ')
-      const q = searchQuery.toLowerCase()
       const matchSearch =
+        !q ||
         p.name.toLowerCase().includes(q) ||
         tagStr.toLowerCase().includes(q) ||
         p.id.toLowerCase().includes(q)
@@ -78,16 +76,15 @@ export default function Fees() {
     })
   }, [searchQuery, selectedDiscipline])
 
-  // Hostel room entries from official HOSTEL_RATES (excluding 'none')
   const hostelRooms = useMemo(() => {
     return Object.entries(HOSTEL_RATES)
       .filter(([id]) => id !== 'none')
-      .map(([id, info]) => ({
-        id,
-        ...info,
-        perSem: Math.round(info.cost / 2)
-      }))
+      .map(([id, info]) => ({ id, ...info }))
   }, [])
+
+  const estimatorCategoryRooms = useMemo(() => {
+    return hostelRooms.filter(r => r.tag === estimatorRoomCategory)
+  }, [hostelRooms, estimatorRoomCategory])
 
   const filteredHostelRooms = useMemo(() => {
     if (hostelCategoryFilter === 'All') return hostelRooms
@@ -95,19 +92,13 @@ export default function Fees() {
   }, [hostelRooms, hostelCategoryFilter])
 
   const messPlans = useMemo(() => {
-    return Object.entries(MESS_RATES).map(([id, info]) => ({
-      id,
-      ...info,
-      perSem: Math.round(info.cost / 2)
-    }))
+    return Object.entries(MESS_RATES).map(([id, info]) => ({ id, ...info }))
   }, [])
 
-  // Selected Program for Estimator
   const activeCalcProgram = useMemo(() => {
     return programs.find(p => p.id === calcProgramId) || programs[0]
   }, [calcProgramId])
 
-  // Sync helpers for Custom % <-> Direct Net Fee
   const handleProgramChange = (nextId) => {
     setCalcProgramId(nextId)
     if (scholarshipTier === 'custom' && customInputMode === 'net_fee') {
@@ -144,7 +135,6 @@ export default function Fees() {
     setCustomScholarshipPercent(Math.round(derivedPct * 100) / 100)
   }
 
-  // Estimator Calculations
   const calculations = useMemo(() => {
     const baseTuition = getProgramTuition(activeCalcProgram.id)
     const durationYears = getDurationYears(activeCalcProgram.duration)
@@ -164,7 +154,6 @@ export default function Fees() {
 
     const effectivePercent = Math.min(100, Math.round((scholarshipPercent + concessionPercent) * 100) / 100)
 
-    // If user directly typed a net fee in custom mode with no extra concession, honour exact rupee entry
     let netTuitionPerSem
     let tuitionDiscountPerSem
     if (
@@ -181,21 +170,25 @@ export default function Fees() {
       netTuitionPerSem = Math.max(0, baseTuition - tuitionDiscountPerSem)
     }
 
-    // Hostel & Mess (annual from HOSTEL_RATES / MESS_RATES -> split per semester)
+    // Hostel & Mess are full annual (10-month session) fees — NO per-semester fee
     const roomInfo = HOSTEL_RATES[selectedHostelRoom] || HOSTEL_RATES['ac-2']
     const messInfo = MESS_RATES[selectedMessPlan] || MESS_RATES['std-veg']
     const hostelAnnual = includeHostel ? roomInfo.cost : 0
     const messAnnual = includeHostel ? messInfo.cost : 0
-    const hostelPerSem = Math.round(hostelAnnual / 2)
-    const messPerSem = Math.round(messAnnual / 2)
 
     const examFeePerSem = 4500
     const oneTimeRegistrationFee = 15000
     const refundableSecurityDeposit = 10000
 
-    const totalPerSemester = netTuitionPerSem + hostelPerSem + messPerSem + examFeePerSem
-    const annualEstimate = totalPerSemester * 2
-    const grandDegreeTotal = (totalPerSemester * totalSemesters) + oneTimeRegistrationFee + refundableSecurityDeposit
+    const academicPerSemester = netTuitionPerSem + examFeePerSem
+    const annualAcademicTotal = academicPerSemester * 2
+    const annualResidentialTotal = hostelAnnual + messAnnual
+    const annualTotal = annualAcademicTotal + annualResidentialTotal
+    const grandDegreeTotal =
+      (academicPerSemester * totalSemesters) +
+      (annualResidentialTotal * durationYears) +
+      oneTimeRegistrationFee +
+      refundableSecurityDeposit
     const totalSavings = tuitionDiscountPerSem * totalSemesters
 
     return {
@@ -211,13 +204,13 @@ export default function Fees() {
       messInfo,
       hostelAnnual,
       messAnnual,
-      hostelPerSem,
-      messPerSem,
+      annualResidentialTotal,
       examFeePerSem,
       oneTimeRegistrationFee,
       refundableSecurityDeposit,
-      totalPerSemester,
-      annualEstimate,
+      academicPerSemester,
+      annualAcademicTotal,
+      annualTotal,
       grandDegreeTotal,
       totalSavings
     }
@@ -233,82 +226,111 @@ export default function Fees() {
     selectedMessPlan
   ])
 
+  const openBudgetInChat = () => {
+    const residentialSummary = includeHostel
+      ? ` with ${calculations.roomInfo.name} (₹${calculations.hostelAnnual.toLocaleString('en-IN')}/yr) and ${calculations.messInfo.name.split('(')[0].trim()} (₹${calculations.messAnnual.toLocaleString('en-IN')}/yr)`
+      : ' as a Day Scholar'
+    const prompt = `Explain the fee breakdown, scholarship renewal CGPA rules, and payment schedule for ${activeCalcProgram.name} with ${calculations.effectivePercent}% waiver (net tuition ₹${calculations.netTuitionPerSem.toLocaleString('en-IN')}/sem)${residentialSummary}.`
+    if (ask) {
+      ask(prompt)
+    } else if (go) {
+      go('chat')
+    }
+  }
+
   return (
-    <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#0B0F17] text-slate-900 dark:text-slate-100 py-8 sm:py-10 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto space-y-8">
+    <div className="bg-[#F8FAFC] dark:bg-slate-950 text-slate-800 dark:text-slate-100 py-6 sm:py-8 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto space-y-6">
 
-        {/* Editorial Header + Tab Bar */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 border-b border-slate-200/80 dark:border-slate-800">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-50 dark:bg-orange-950/40 border border-orange-200/80 dark:border-orange-800/60 text-orange-700 dark:text-orange-400 font-semibold text-[11px] tracking-wider uppercase mb-3">
-              <Award className="w-3.5 h-3.5" />
-              Verified 2026–27 Financial Guide
+        {/* Hero / Header Card aligned with Hostel & Programs */}
+        <section className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xs">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="space-y-2.5 max-w-3xl">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-50 dark:bg-orange-950/40 border border-orange-200/80 dark:border-orange-800/60 text-orange-700 dark:text-orange-400 font-bold text-[11px] tracking-wider uppercase">
+                <Award className="w-3.5 h-3.5" />
+                Verified 2026–27 Financial Guide
+              </div>
+              <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
+                Academic Tuition, Scholarships &amp; Living Fees
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                Compare semester tuition across all programmes, simulate your exact degree budget with custom scholarship percentages or net offer fees, and review full annual hostel &amp; mess session tariffs.
+              </p>
             </div>
-            <h1 className="font-display text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white tracking-tight">
-              Academic &amp; Living Fee Structure
-            </h1>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed">
-              Explore semester tuition across all disciplines, calculate exact multi-year budgets using custom scholarship percentages or your net offer fee, and compare official on-campus hostel &amp; mess tariffs.
-            </p>
-          </div>
 
-          {/* Pill Navigation Tabs */}
-          <div className="flex items-center gap-1 p-1 bg-white dark:bg-[#0D131F] rounded-xl self-start lg:self-auto border border-slate-200 dark:border-slate-800 shadow-sm">
-            {[
-              { id: 'program-fees', label: 'Tuition Directory', icon: CreditCard },
-              { id: 'estimator', label: 'Degree Estimator', icon: Calculator },
-              { id: 'hostel', label: 'Living & Hostels', icon: BedDouble },
-            ].map(tab => {
-              const Icon = tab.icon
-              const isActive = activeTab === tab.id
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-                    isActive
-                      ? 'bg-orange-700 text-white shadow-sm'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/60'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  {tab.label}
-                </button>
-              )
-            })}
+            {/* Pill Navigation Tabs + Direct Chat CTA */}
+            <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-3 shrink-0">
+              <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl border border-slate-200/80 dark:border-slate-700">
+                {[
+                  { id: 'program-fees', label: 'Tuition Directory', icon: CreditCard },
+                  { id: 'estimator', label: 'Degree Estimator', icon: Calculator },
+                  { id: 'hostel', label: 'Hostel & Mess', icon: BedDouble },
+                ].map(tab => {
+                  const Icon = tab.icon
+                  const isActive = activeTab === tab.id
+                  return (
+                    <button
+                      key={tab.id}
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer ${
+                        isActive
+                          ? 'bg-orange-600 text-white shadow-sm'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      {tab.label}
+                    </button>
+                  )
+                })}
+              </div>
+
+              <button
+                onClick={openBudgetInChat}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-orange-600 dark:bg-slate-800 dark:hover:bg-orange-600 text-white text-xs font-bold transition-colors cursor-pointer"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                Ask AI About Fees &amp; Scholarships
+              </button>
+            </div>
           </div>
-        </div>
+        </section>
 
         {/* =========================================================================
             TAB 1: TUITION DIRECTORY
            ========================================================================= */}
         {activeTab === 'program-fees' && (
-          <div className="space-y-6">
-            {/* Search & Discipline Filter Bar */}
-            <div className="bg-white dark:bg-[#0D131F] p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
-              <div className="relative w-full md:w-96">
-                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  placeholder="Search program (e.g. AI & ML, CSE, MBA, BCA)..."
-                  value={searchQuery}
-                  onChange={e => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 text-sm bg-[#FAF9F6] dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-600/30 focus:border-orange-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 transition-all"
-                />
+          <div className="space-y-5">
+            {/* Search & Wrapping Discipline Filter Bar (no horizontal scrollbar) */}
+            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs space-y-3">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div className="relative w-full md:w-96">
+                  <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    placeholder="Search program (e.g. CSE, MBA, BCA)..."
+                    value={searchQuery}
+                    onChange={e => setSearchQuery(e.target.value)}
+                    className="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-600/30 focus:border-orange-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 transition-all"
+                  />
+                </div>
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                  Showing {filteredPrograms.length} of {programs.length} programmes
+                </span>
               </div>
 
-              <div className="flex items-center gap-1.5 overflow-x-auto w-full md:w-auto pb-1 md:pb-0">
-                <span className="text-xs text-slate-500 flex items-center gap-1 mr-1 shrink-0">
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                <span className="text-xs font-semibold text-slate-500 flex items-center gap-1 mr-1">
                   <Filter className="w-3.5 h-3.5" /> Discipline:
                 </span>
                 {disciplines.map(d => (
                   <button
                     key={d}
                     onClick={() => setSelectedDiscipline(d)}
-                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap transition-colors cursor-pointer ${
+                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                       selectedDiscipline === d
-                        ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
+                        ? 'bg-orange-600 text-white shadow-xs'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                     }`}
                   >
                     {d}
@@ -328,19 +350,19 @@ export default function Fees() {
                 return (
                   <div
                     key={p.id}
-                    className="group bg-white dark:bg-[#0D131F] rounded-2xl border border-slate-200/90 dark:border-slate-800 p-5 shadow-sm hover:shadow-md hover:border-orange-500/50 transition-all flex flex-col justify-between"
+                    className="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-5 shadow-xs hover:shadow-md hover:border-orange-500/50 transition-all flex flex-col justify-between"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-3">
-                        <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-400 border border-orange-200/70 dark:border-orange-800/50">
+                        <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-400 border border-orange-200/70 dark:border-orange-800/50">
                           {p.tags?.[0] || 'Engineering'}
                         </span>
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium tabular-nums">
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold tabular-nums">
                           {duration} Years · {duration * 2} Sems
                         </span>
                       </div>
 
-                      <h3 className="font-display text-base font-bold text-slate-900 dark:text-white group-hover:text-orange-700 dark:group-hover:text-orange-400 transition-colors">
+                      <h3 className="font-display text-base font-bold text-slate-900 dark:text-white group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors">
                         {p.name}
                       </h3>
                       <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 line-clamp-2 leading-relaxed">
@@ -374,7 +396,7 @@ export default function Fees() {
                             handleProgramChange(p.id)
                             setActiveTab('estimator')
                           }}
-                          className="inline-flex items-center gap-1 text-orange-700 dark:text-orange-400 font-semibold hover:underline cursor-pointer"
+                          className="inline-flex items-center gap-1 text-orange-600 dark:text-orange-400 font-bold hover:underline cursor-pointer"
                         >
                           Estimate Budget <ArrowRight className="w-3.5 h-3.5" />
                         </button>
@@ -386,7 +408,7 @@ export default function Fees() {
             </div>
 
             {filteredPrograms.length === 0 && (
-              <div className="bg-white dark:bg-[#0D131F] rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center">
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center">
                 <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
                   No programs matched &ldquo;{searchQuery}&rdquo;.
                 </p>
@@ -395,7 +417,7 @@ export default function Fees() {
                     setSearchQuery('')
                     setSelectedDiscipline('All')
                   }}
-                  className="mt-3 text-xs font-semibold text-orange-700 dark:text-orange-400 hover:underline cursor-pointer"
+                  className="mt-3 text-xs font-bold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer"
                 >
                   Reset filters
                 </button>
@@ -405,19 +427,19 @@ export default function Fees() {
         )}
 
         {/* =========================================================================
-            TAB 2: DEGREE ESTIMATOR (Custom % + Direct Net Fee + Synced Hostel/Mess)
+            TAB 2: INTERACTIVE DEGREE ESTIMATOR
            ========================================================================= */}
         {activeTab === 'estimator' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
             {/* Left Column: Configurator (7 cols) */}
-            <div className="lg:col-span-7 space-y-6">
+            <div className="lg:col-span-7 space-y-5">
 
               {/* Step 1: Program Selection */}
-              <div className="bg-white dark:bg-[#0D131F] p-6 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm space-y-4">
+              <div className="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs space-y-3.5">
                 <div className="flex items-center justify-between">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
-                    <GraduationCap className="w-4 h-4 text-orange-700 dark:text-orange-400" />
+                    <GraduationCap className="w-4 h-4 text-orange-600 dark:text-orange-400" />
                     Step 1: Select Academic Program
                   </h3>
                   <span className="text-xs font-semibold text-slate-500 tabular-nums">
@@ -427,7 +449,7 @@ export default function Fees() {
                 <select
                   value={calcProgramId}
                   onChange={e => handleProgramChange(e.target.value)}
-                  className="w-full px-4 py-3 text-sm font-medium bg-[#FAF9F6] dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-600/30 focus:border-orange-600 text-slate-900 dark:text-slate-100"
+                  className="w-full px-4 py-3 text-sm font-medium bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-600/30 focus:border-orange-600 text-slate-900 dark:text-slate-100"
                 >
                   {programs.map(p => (
                     <option key={p.id} value={p.id}>
@@ -438,18 +460,17 @@ export default function Fees() {
               </div>
 
               {/* Step 2: Merit Scholarships, Custom % & Direct Net Fee */}
-              <div className="bg-white dark:bg-[#0D131F] p-6 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm space-y-5">
+              <div className="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs space-y-5">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
-                    <Award className="w-4 h-4 text-orange-700 dark:text-orange-400" />
+                    <Award className="w-4 h-4 text-orange-600 dark:text-orange-400" />
                     Step 2: Scholarship &amp; Custom Fee Calculator
                   </h3>
-                  <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/50 tabular-nums">
+                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/50 tabular-nums">
                     Active Waiver: {calculations.effectivePercent}%
                   </span>
                 </div>
 
-                {/* Preset & Custom Mode Pills */}
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                   {[
                     { id: 'cat1', label: 'Cat-1 (30%)', sub: '95%+ / Top rank' },
@@ -471,7 +492,7 @@ export default function Fees() {
                       className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                         scholarshipTier === opt.id
                           ? 'border-orange-600 bg-orange-50/70 dark:bg-orange-950/30 text-orange-900 dark:text-orange-200 ring-1 ring-orange-600'
-                          : 'border-slate-200 dark:border-slate-700 bg-[#FAF9F6] dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600'
+                          : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600'
                       }`}
                     >
                       <div className="text-xs font-bold">{opt.label}</div>
@@ -480,20 +501,28 @@ export default function Fees() {
                   ))}
                 </div>
 
-                {/* Dual Custom Calculator Box: Enter Custom % OR Enter Fee After Scholarship */}
-                <div className="p-4 rounded-xl bg-[#FAF9F6] dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700/80 space-y-4">
-                  <div className="flex items-center justify-between">
+                {/* Interactive Dual-Sync Custom Calculator */}
+                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                      <SlidersHorizontal className="w-3.5 h-3.5 text-orange-700 dark:text-orange-400" />
+                      <SlidersHorizontal className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
                       Custom Percentage or Net Tuition Lookup
                     </span>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                      Base: ₹{calculations.baseTuition.toLocaleString('en-IN')}/sem
-                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[15, 25, 40, 50].map(preset => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => handleCustomPercentChange(preset)}
+                          className="px-2 py-0.5 text-[11px] font-bold rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-orange-500 hover:text-orange-600 cursor-pointer transition-colors"
+                        >
+                          {preset}%
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {/* Input A: Custom Scholarship % */}
                     <div>
                       <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
                         Custom Scholarship (%)
@@ -508,7 +537,7 @@ export default function Fees() {
                           value={scholarshipTier === 'custom' ? customScholarshipPercent : calculations.scholarshipPercent}
                           onChange={e => handleCustomPercentChange(e.target.value)}
                           placeholder="e.g. 35"
-                          className="w-full pl-9 pr-3 py-2 text-sm font-semibold tabular-nums bg-white dark:bg-[#0D131F] border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-600/30 focus:border-orange-600"
+                          className="w-full pl-9 pr-3 py-2 text-sm font-semibold tabular-nums bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-600/30 focus:border-orange-600"
                         />
                       </div>
                       <input
@@ -518,11 +547,10 @@ export default function Fees() {
                         step="1"
                         value={scholarshipTier === 'custom' ? customScholarshipPercent : calculations.scholarshipPercent}
                         onChange={e => handleCustomPercentChange(e.target.value)}
-                        className="w-full mt-2 accent-orange-700 cursor-pointer"
+                        className="w-full mt-2 accent-orange-600 cursor-pointer"
                       />
                     </div>
 
-                    {/* Input B: Direct Net Fee After Scholarship */}
                     <div>
                       <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
                         Or Enter Fee After Scholarship (₹ / sem)
@@ -539,7 +567,7 @@ export default function Fees() {
                           }
                           onChange={e => handleDirectNetTuitionChange(e.target.value)}
                           placeholder={`Max ₹${calculations.baseTuition.toLocaleString('en-IN')}`}
-                          className="w-full pl-9 pr-3 py-2 text-sm font-semibold tabular-nums bg-white dark:bg-[#0D131F] border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-600/30 focus:border-orange-600"
+                          className="w-full pl-9 pr-3 py-2 text-sm font-semibold tabular-nums bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-600/30 focus:border-orange-600"
                         />
                       </div>
                       <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
@@ -566,7 +594,7 @@ export default function Fees() {
                         className={`px-3 py-2 text-xs rounded-lg border text-center transition-all cursor-pointer ${
                           concessionType === c.id
                             ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-semibold border-transparent'
-                            : 'bg-[#FAF9F6] dark:bg-slate-900/50 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                            : 'bg-slate-50 dark:bg-slate-800/50 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:border-slate-300'
                         }`}
                       >
                         {c.label}
@@ -576,19 +604,19 @@ export default function Fees() {
                 </div>
               </div>
 
-              {/* Step 3: Residential & Mess Preferences (Synced with Hostel.jsx) */}
-              <div className="bg-white dark:bg-[#0D131F] p-6 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm space-y-4">
+              {/* Step 3: Residential & Mess Preferences (Full Annual Session Rates) */}
+              <div className="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs space-y-4">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
-                    <BedDouble className="w-4 h-4 text-orange-700 dark:text-orange-400" />
-                    Step 3: Residential &amp; Mess Preferences
+                    <BedDouble className="w-4 h-4 text-orange-600 dark:text-orange-400" />
+                    Step 3: Hostel &amp; Mess (Full Annual Session)
                   </h3>
                   <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer select-none">
                     <input
                       type="checkbox"
                       checked={includeHostel}
                       onChange={e => setIncludeHostel(e.target.checked)}
-                      className="w-4 h-4 rounded accent-orange-700 cursor-pointer"
+                      className="w-4 h-4 rounded accent-orange-600 cursor-pointer"
                     />
                     <span>Include Hostel &amp; Mess</span>
                   </label>
@@ -596,42 +624,81 @@ export default function Fees() {
 
                 {includeHostel ? (
                   <div className="space-y-4 pt-1">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
-                        Hostel Room Category (Official 2026–27 Session Rates)
-                      </label>
-                      <select
-                        value={selectedHostelRoom}
-                        onChange={e => setSelectedHostelRoom(e.target.value)}
-                        className="w-full px-3.5 py-2.5 text-sm font-medium bg-[#FAF9F6] dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-600/30 focus:border-orange-600 text-slate-900 dark:text-slate-100"
-                      >
-                        {hostelRooms.map(h => (
-                          <option key={h.id} value={h.id}>
-                            [{h.tag}] {h.name} — ₹{h.cost.toLocaleString('en-IN')}/yr (₹{h.perSem.toLocaleString('en-IN')}/sem)
-                          </option>
+                    {/* Interactive Room Category Tabs */}
+                    <div className="space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                          Room Category (Annual 10-Month Session)
+                        </span>
+                        <div className="flex gap-1">
+                          {['Studio AC', 'Standard AC', 'Air-Cooled'].map(cat => (
+                            <button
+                              key={cat}
+                              type="button"
+                              onClick={() => {
+                                setEstimatorRoomCategory(cat)
+                                const first = hostelRooms.find(r => r.tag === cat)
+                                if (first) setSelectedHostelRoom(first.id)
+                              }}
+                              className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-colors cursor-pointer ${
+                                estimatorRoomCategory === cat
+                                  ? 'bg-orange-600 text-white'
+                                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
+                              }`}
+                            >
+                              {cat}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {estimatorCategoryRooms.map(h => (
+                          <button
+                            key={h.id}
+                            type="button"
+                            onClick={() => setSelectedHostelRoom(h.id)}
+                            className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                              selectedHostelRoom === h.id
+                                ? 'border-orange-600 bg-orange-50/70 dark:bg-orange-950/30 text-orange-950 dark:text-orange-100 ring-1 ring-orange-600'
+                                : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-slate-700 dark:text-slate-300 hover:border-slate-300'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2 text-xs font-bold">
+                              <span className="truncate">{h.name}</span>
+                              <span className="text-orange-600 dark:text-orange-400 shrink-0 tabular-nums">
+                                ₹{h.cost.toLocaleString('en-IN')}/yr
+                              </span>
+                            </div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                              {h.bath} · {h.powerQuota}
+                            </div>
+                          </button>
                         ))}
-                      </select>
+                      </div>
                     </div>
 
+                    {/* Mess / Dining Plan */}
                     <div>
                       <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
-                        Mess / Dining Plan (Optional Add-On)
+                        Mess / Dining Plan (Official 2026–27 Session Rates)
                       </label>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         {messPlans.map(m => (
                           <button
                             key={m.id}
+                            type="button"
                             onClick={() => setSelectedMessPlan(m.id)}
                             className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                               selectedMessPlan === m.id
                                 ? 'border-orange-600 bg-orange-50/70 dark:bg-orange-950/30 text-orange-950 dark:text-orange-100 ring-1 ring-orange-600'
-                                : 'border-slate-200 dark:border-slate-700 bg-[#FAF9F6] dark:bg-slate-900/50 text-slate-600 dark:text-slate-400 hover:border-slate-300'
+                                : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-slate-600 dark:text-slate-300 hover:border-slate-300'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2 text-xs font-bold">
                               <span className="truncate">{m.name.split('(')[0].trim()}</span>
-                              <span className="text-orange-700 dark:text-orange-400 shrink-0 tabular-nums">
-                                ₹{m.cost.toLocaleString('en-IN')}/yr
+                              <span className="text-orange-600 dark:text-orange-400 shrink-0 tabular-nums">
+                                {m.cost > 0 ? `₹${m.cost.toLocaleString('en-IN')}/yr` : 'Pay As You Eat'}
                               </span>
                             </div>
                             <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 line-clamp-1">
@@ -643,16 +710,16 @@ export default function Fees() {
                     </div>
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-500 dark:text-slate-400 bg-[#FAF9F6] dark:bg-slate-900/50 p-3.5 rounded-xl border border-dashed border-slate-200 dark:border-slate-700">
-                    Currently calculated as <strong>Day Scholar</strong>. Toggle &ldquo;Include Hostel &amp; Mess&rdquo; above to add on-campus accommodation and dining plans.
+                  <p className="text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 p-3.5 rounded-xl border border-dashed border-slate-200 dark:border-slate-700">
+                    Currently calculated as <strong>Day Scholar</strong>. Toggle &ldquo;Include Hostel &amp; Mess&rdquo; above to add full annual on-campus accommodation and dining plans.
                   </p>
                 )}
               </div>
             </div>
 
             {/* Right Column: Sticky Financial Summary Card (5 cols) */}
-            <div className="lg:col-span-5 bg-white dark:bg-[#0D131F] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg overflow-hidden sticky top-8">
-              <div className="bg-slate-900 dark:bg-[#111827] p-6 text-white border-b border-slate-800 relative">
+            <div className="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg overflow-hidden sticky top-24">
+              <div className="bg-slate-900 dark:bg-slate-950 p-6 text-white border-b border-slate-800 relative">
                 <div className="absolute inset-x-0 top-0 h-1 bg-orange-600" />
                 <span className="text-[11px] font-bold uppercase tracking-wider text-orange-400">
                   Comprehensive Tenure Estimate
@@ -681,10 +748,10 @@ export default function Fees() {
               <div className="p-6 space-y-5">
                 <div>
                   <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-3">
-                    Per-Semester Breakdown
+                    Per-Semester Academic Tuition
                   </div>
 
-                  <div className="space-y-2.5 text-xs">
+                  <div className="space-y-2 text-xs">
                     <div className="flex justify-between items-center text-slate-600 dark:text-slate-400">
                       <span>Base Tuition Fee</span>
                       <span className="font-semibold text-slate-900 dark:text-slate-200 tabular-nums">
@@ -715,62 +782,54 @@ export default function Fees() {
                       </span>
                     </div>
 
-                    {includeHostel && (
-                      <>
-                        <div className="flex justify-between items-center text-orange-700 dark:text-orange-400">
-                          <span className="truncate pr-2">Hostel ({calculations.roomInfo.name})</span>
-                          <span className="font-semibold tabular-nums shrink-0">
-                            +₹{calculations.hostelPerSem.toLocaleString('en-IN')}
-                          </span>
-                        </div>
-                        {calculations.messPerSem > 0 && (
-                          <div className="flex justify-between items-center text-orange-700 dark:text-orange-400">
-                            <span className="truncate pr-2">Mess ({calculations.messInfo.name.split('(')[0].trim()})</span>
-                            <span className="font-semibold tabular-nums shrink-0">
-                              +₹{calculations.messPerSem.toLocaleString('en-IN')}
-                            </span>
-                          </div>
-                        )}
-                      </>
-                    )}
-
-                    <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center font-bold text-sm text-slate-900 dark:text-white">
-                      <span>Net Payable / Semester</span>
-                      <span className="text-orange-700 dark:text-orange-400 tabular-nums">
-                        ₹{calculations.totalPerSemester.toLocaleString('en-IN')}
-                      </span>
-                    </div>
-                    <div className="flex justify-between items-center text-[11px] text-slate-500 dark:text-slate-400">
-                      <span>Estimated Annual Total (2 Semesters)</span>
-                      <span className="font-semibold tabular-nums">
-                        ₹{calculations.annualEstimate.toLocaleString('en-IN')} / yr
+                    <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center font-bold text-sm text-slate-900 dark:text-white">
+                      <span>Academic Payable / Semester</span>
+                      <span className="text-orange-600 dark:text-orange-400 tabular-nums">
+                        ₹{calculations.academicPerSemester.toLocaleString('en-IN')}
                       </span>
                     </div>
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
-                    One-Time Initial Fees (Year 1 Only)
+                {includeHostel && (
+                  <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
+                      Annual Hostel &amp; Mess (Full 10-Mo Session)
+                    </div>
+                    <div className="space-y-2 text-xs">
+                      <div className="flex justify-between items-center text-slate-600 dark:text-slate-300">
+                        <span className="truncate pr-2">{calculations.roomInfo.name}</span>
+                        <span className="font-bold text-orange-600 dark:text-orange-400 tabular-nums shrink-0">
+                          ₹{calculations.hostelAnnual.toLocaleString('en-IN')} / yr
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center text-slate-600 dark:text-slate-300">
+                        <span className="truncate pr-2">{calculations.messInfo.name.split('(')[0].trim()}</span>
+                        <span className="font-bold text-orange-600 dark:text-orange-400 tabular-nums shrink-0">
+                          {calculations.messAnnual > 0 ? `₹${calculations.messAnnual.toLocaleString('en-IN')} / yr` : '₹0 (Pay As You Eat)'}
+                        </span>
+                      </div>
+                    </div>
                   </div>
-                  <div className="space-y-1.5 text-xs text-slate-600 dark:text-slate-400">
-                    <div className="flex justify-between">
-                      <span>Admission Registration &amp; Enrollment</span>
-                      <span className="font-semibold text-slate-900 dark:text-slate-200 tabular-nums">₹15,000</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Refundable Security Deposit</span>
-                      <span className="font-semibold text-slate-900 dark:text-slate-200 tabular-nums">₹10,000 (Refundable)</span>
-                    </div>
+                )}
+
+                <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2 text-xs">
+                  <div className="flex justify-between items-center font-bold text-slate-900 dark:text-white">
+                    <span>Estimated Annual Total (Tuition + Living)</span>
+                    <span className="tabular-nums">₹{calculations.annualTotal.toLocaleString('en-IN')} / yr</span>
+                  </div>
+                  <div className="flex justify-between text-slate-500 dark:text-slate-400">
+                    <span>One-Time Admission &amp; Security (Year 1)</span>
+                    <span className="font-semibold text-slate-700 dark:text-slate-300 tabular-nums">₹25,000 (₹10k Refundable)</span>
                   </div>
                 </div>
 
                 <button
-                  onClick={() => window.print()}
-                  className="w-full flex items-center justify-center gap-2 py-3 bg-orange-700 hover:bg-orange-800 text-white rounded-xl font-bold text-xs transition-colors shadow-sm cursor-pointer"
+                  onClick={openBudgetInChat}
+                  className="w-full flex items-center justify-center gap-2 py-3 bg-orange-600 hover:bg-orange-700 text-white rounded-xl font-bold text-xs transition-colors shadow-sm cursor-pointer"
                 >
-                  <Download className="w-4 h-4" />
-                  Print / Save Estimate Sheet
+                  <MessageCircle className="w-4 h-4" />
+                  Discuss This Budget in Live Chat
                 </button>
               </div>
             </div>
@@ -779,17 +838,17 @@ export default function Fees() {
         )}
 
         {/* =========================================================================
-            TAB 3: LIVING & HOSTELS (Synced 1:1 with Hostel.jsx official rates)
+            TAB 3: HOSTEL & MESS (Full Annual Session Tariffs synced with Hostel.jsx)
            ========================================================================= */}
         {activeTab === 'hostel' && (
-          <div className="space-y-8">
-            <div className="bg-white dark:bg-[#0D131F] p-6 rounded-2xl border border-slate-200/90 dark:border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="space-y-6">
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/90 dark:border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
               <div>
                 <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-                  On-Campus Residential &amp; Mess Tariffs (2026–27)
+                  On-Campus Hostel &amp; Mess Tariffs (Full 10-Month Session 2026–27)
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
-                  Exact annual 10-month session tariffs synchronized with the Campus Living &amp; Hostel directory. Room fees and mess plans are billed separately so you can pick your preferred dining option.
+                  Hostel rooms and mess plans are billed as consolidated annual 10-month session tariffs (there is no per-semester hostel fee). Select any room below to load it directly into the Degree Estimator.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -799,8 +858,8 @@ export default function Fees() {
                     onClick={() => setHostelCategoryFilter(cat)}
                     className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                       hostelCategoryFilter === cat
-                        ? 'bg-orange-700 text-white'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
+                        ? 'bg-orange-600 text-white'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                     }`}
                   >
                     {cat}
@@ -809,15 +868,15 @@ export default function Fees() {
               </div>
             </div>
 
-            {/* Room Category Cards */}
+            {/* Room Category Cards (Full Annual Rates Only) */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
               {filteredHostelRooms.map(h => (
                 <div
                   key={h.id}
-                  className="bg-white dark:bg-[#0D131F] rounded-2xl border border-slate-200/90 dark:border-slate-800 p-5 shadow-sm hover:border-orange-500/50 transition-all flex flex-col justify-between"
+                  className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-5 shadow-xs hover:border-orange-500/50 transition-all flex flex-col justify-between"
                 >
                   <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-orange-700 dark:text-orange-400">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-orange-600 dark:text-orange-400">
                       {h.tag}
                     </span>
                     <h4 className="font-display text-base font-bold text-slate-900 dark:text-white mt-1">
@@ -828,10 +887,7 @@ export default function Fees() {
                       <span className="text-2xl font-extrabold text-slate-900 dark:text-white">
                         ₹{h.cost.toLocaleString('en-IN')}
                       </span>
-                      <span className="text-xs text-slate-400 font-medium"> / year</span>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        ₹{h.perSem.toLocaleString('en-IN')} per semester
-                      </div>
+                      <span className="text-xs text-slate-400 font-medium"> / full session</span>
                     </div>
 
                     <ul className="space-y-2 text-xs text-slate-600 dark:text-slate-400 pt-3 border-t border-slate-100 dark:border-slate-800">
@@ -852,11 +908,12 @@ export default function Fees() {
 
                   <button
                     onClick={() => {
+                      setEstimatorRoomCategory(h.tag)
                       setSelectedHostelRoom(h.id)
                       setIncludeHostel(true)
                       setActiveTab('estimator')
                     }}
-                    className="mt-5 w-full py-2.5 bg-slate-900 hover:bg-orange-700 dark:bg-slate-800 dark:hover:bg-orange-700 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                    className="mt-5 w-full py-2.5 bg-slate-900 hover:bg-orange-600 dark:bg-slate-800 dark:hover:bg-orange-600 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
                   >
                     Select in Estimator
                   </button>
@@ -865,10 +922,10 @@ export default function Fees() {
             </div>
 
             {/* Official Mess & Dining Plans */}
-            <div className="bg-white dark:bg-[#0D131F] p-6 rounded-2xl border border-slate-200/90 dark:border-slate-800 space-y-4">
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/90 dark:border-slate-800 space-y-4">
               <div className="flex items-center justify-between">
                 <h4 className="font-display text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <UtensilsCrossed className="w-4 h-4 text-orange-700 dark:text-orange-400" />
+                  <UtensilsCrossed className="w-4 h-4 text-orange-600 dark:text-orange-400" />
                   Mess &amp; Dining Plans (2026–27 Session)
                 </h4>
                 <span className="text-xs text-slate-500 flex items-center gap-1.5">
@@ -880,14 +937,14 @@ export default function Fees() {
                 {messPlans.map(m => (
                   <div
                     key={m.id}
-                    className="p-4 rounded-xl bg-[#FAF9F6] dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 flex flex-col justify-between"
+                    className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col justify-between"
                   >
                     <div>
                       <div className="text-xs font-bold text-slate-900 dark:text-white">
                         {m.name.split('(')[0].trim()}
                       </div>
-                      <div className="text-lg font-extrabold text-orange-700 dark:text-orange-400 mt-1 tabular-nums">
-                        {m.cost > 0 ? `₹${m.cost.toLocaleString('en-IN')}` : '₹0 Mandatory'}
+                      <div className="text-lg font-extrabold text-orange-600 dark:text-orange-400 mt-1 tabular-nums">
+                        {m.cost > 0 ? `₹${m.cost.toLocaleString('en-IN')}` : 'Pay As You Eat'}
                         {m.cost > 0 && <span className="text-[11px] font-normal text-slate-400"> / session</span>}
                       </div>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
@@ -900,7 +957,7 @@ export default function Fees() {
             </div>
 
             {/* Hostel FAQs */}
-            <div className="bg-white dark:bg-[#0D131F] p-6 rounded-2xl border border-slate-200/90 dark:border-slate-800">
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/90 dark:border-slate-800">
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-2">
                 <HelpCircle className="w-4 h-4 text-slate-400" />
                 Frequently Asked Hostel &amp; Tariff Questions
@@ -910,7 +967,7 @@ export default function Fees() {
                   <strong className="text-slate-800 dark:text-slate-200 block mb-1">
                     Is mess food included in the room fee?
                   </strong>
-                  Room accommodation and mess plans are billed separately so students can choose between Standard Veg (₹40,000), Special Multi-Cuisine (₹55,000), Non-Veg Add-On (₹60,000), or Uni-Mall Pay-As-You-Eat.
+                  Room accommodation and mess plans are billed separately for the full 10-month session: Standard Vegetarian (₹40,000), Special Multi-Cuisine (₹55,000), Non-Veg Add-On (₹60,000), or Uni-Mall Pay-As-You-Eat.
                 </div>
                 <div>
                   <strong className="text-slate-800 dark:text-slate-200 block mb-1">

@@ -67,6 +67,7 @@ export default function AdminDashboard({ go, onOpenAuth }) {
   const [transcriptFilter, setTranscriptFilter] = useState('all'); // 'all' | 'before_unanswered' | 'after_answered'
   const [selectedComparisonLog, setSelectedComparisonLog] = useState(null);
   const [comparisonFilter, setComparisonFilter] = useState('all'); // 'all' | 'improved' | 'helpful' | 'unhelpful'
+  const [comparisonPage, setComparisonPage] = useState(1);
   const [trackerFilter, setTrackerFilter] = useState('all'); // 'all' | 'pending' | 'fixed' | 'unwanted'
 
   const [loadError, setLoadError] = useState(null);
@@ -398,6 +399,32 @@ export default function AdminDashboard({ go, onOpenAuth }) {
     }
   }, [isAdmin, activeTab, range, dbTable, dbPage, fetchMetrics, fetchUsers, fetchConversations, fetchLogs, fetchUnansweredTracker, fetchDbExplorer, fetchNlpEvaluation]);
 
+  const filteredComparisonLogs = useMemo(() => {
+    const logsList = nlpData?.sampleLogs || [];
+    const q = transcriptSearch.trim().toLowerCase();
+    return logsList.filter((log) => {
+      if (q) {
+        const matches = (log.query || '').toLowerCase().includes(q) ||
+          (log.user || '').toLowerCase().includes(q) ||
+          (log.beforeAnswer || '').toLowerCase().includes(q) ||
+          (log.updatedAnswer || '').toLowerCase().includes(q);
+        if (!matches) return false;
+      }
+      if (comparisonFilter === 'improved') return !log.beforeAnswered && log.afterAnswered;
+      if (comparisonFilter === 'helpful') return log.isHelpful === true;
+      if (comparisonFilter === 'unhelpful') return log.isHelpful === false;
+      return true;
+    });
+  }, [nlpData, transcriptSearch, comparisonFilter]);
+
+  const COMPARISON_PAGE_SIZE = 10;
+  const comparisonTotalPages = Math.max(1, Math.ceil(filteredComparisonLogs.length / COMPARISON_PAGE_SIZE));
+  const safeComparisonPage = Math.min(comparisonPage, comparisonTotalPages);
+  const paginatedComparisonLogs = useMemo(() => {
+    const start = (safeComparisonPage - 1) * COMPARISON_PAGE_SIZE;
+    return filteredComparisonLogs.slice(start, start + COMPARISON_PAGE_SIZE);
+  }, [filteredComparisonLogs, safeComparisonPage]);
+
   const handleTestNlpPipeline = async (queryText) => {
     const q = (queryText !== undefined ? queryText : interactiveQuery).trim();
     if (!q) return;
@@ -693,7 +720,10 @@ export default function AdminDashboard({ go, onOpenAuth }) {
                       type="text"
                       placeholder="Search question or user..."
                       value={transcriptSearch}
-                      onChange={(e) => setTranscriptSearch(e.target.value)}
+                      onChange={(e) => {
+                        setTranscriptSearch(e.target.value);
+                        setComparisonPage(1);
+                      }}
                       className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-orange-500"
                     />
                   </div>
@@ -707,7 +737,10 @@ export default function AdminDashboard({ go, onOpenAuth }) {
                       <button
                         key={id}
                         type="button"
-                        onClick={() => setComparisonFilter(id)}
+                        onClick={() => {
+                          setComparisonFilter(id);
+                          setComparisonPage(1);
+                        }}
                         className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
                           comparisonFilter === id
                             ? 'bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-xs'
@@ -820,34 +853,8 @@ export default function AdminDashboard({ go, onOpenAuth }) {
                           Loading chatbot query evaluation...
                         </td>
                       </tr>
-                    ) : (nlpData?.sampleLogs || []).filter((log) => {
-                      if (transcriptSearch) {
-                        const q = transcriptSearch.toLowerCase();
-                        const matches = (log.query || '').toLowerCase().includes(q) ||
-                          (log.user || '').toLowerCase().includes(q) ||
-                          (log.beforeAnswer || '').toLowerCase().includes(q) ||
-                          (log.updatedAnswer || '').toLowerCase().includes(q);
-                        if (!matches) return false;
-                      }
-                      if (comparisonFilter === 'improved') return !log.beforeAnswered && log.afterAnswered;
-                      if (comparisonFilter === 'helpful') return log.isHelpful === true;
-                      if (comparisonFilter === 'unhelpful') return log.isHelpful === false;
-                      return true;
-                    }).length > 0 ? (
-                      (nlpData?.sampleLogs || []).filter((log) => {
-                        if (transcriptSearch) {
-                          const q = transcriptSearch.toLowerCase();
-                          const matches = (log.query || '').toLowerCase().includes(q) ||
-                            (log.user || '').toLowerCase().includes(q) ||
-                            (log.beforeAnswer || '').toLowerCase().includes(q) ||
-                            (log.updatedAnswer || '').toLowerCase().includes(q);
-                          if (!matches) return false;
-                        }
-                        if (comparisonFilter === 'improved') return !log.beforeAnswered && log.afterAnswered;
-                        if (comparisonFilter === 'helpful') return log.isHelpful === true;
-                        if (comparisonFilter === 'unhelpful') return log.isHelpful === false;
-                        return true;
-                      }).map((log) => {
+                    ) : paginatedComparisonLogs.length > 0 ? (
+                      paginatedComparisonLogs.map((log) => {
                         const isSelected = selectedComparisonLog?.id === log.id;
                         return (
                           <tr
@@ -924,6 +931,36 @@ export default function AdminDashboard({ go, onOpenAuth }) {
                   </tbody>
                 </table>
               </div>
+
+              {/* Pagination Controls (Max 10 per page) */}
+              {!loadingNlp && filteredComparisonLogs.length > 0 && (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
+                  <span className="text-slate-500 dark:text-slate-400 tabular-nums">
+                    Showing <strong className="text-slate-900 dark:text-white">{(safeComparisonPage - 1) * COMPARISON_PAGE_SIZE + 1}</strong>–<strong className="text-slate-900 dark:text-white">{Math.min(safeComparisonPage * COMPARISON_PAGE_SIZE, filteredComparisonLogs.length)}</strong> of <strong className="text-slate-900 dark:text-white">{filteredComparisonLogs.length}</strong> queries
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={safeComparisonPage <= 1}
+                      onClick={() => setComparisonPage((p) => Math.max(1, p - 1))}
+                      className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                    >
+                      Previous
+                    </button>
+                    <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold text-slate-700 dark:text-slate-200 tabular-nums">
+                      Page {safeComparisonPage} / {comparisonTotalPages}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={safeComparisonPage >= comparisonTotalPages}
+                      onClick={() => setComparisonPage((p) => Math.min(comparisonTotalPages, p + 1))}
+                      className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Live Unanswered, Unwanted & Fixed Queries Queue */}

@@ -1,4 +1,4 @@
-import React, { useState, memo } from 'react';
+import React, { useState, useEffect, memo } from 'react';
 import { ThumbsUp, ThumbsDown, Copy, Check, ArrowRight, RotateCcw } from 'lucide-react';
 import DOMPurify from 'dompurify';
 import OrbAvatar from './OrbAvatar';

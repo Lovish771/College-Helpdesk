@@ -919,7 +919,7 @@ export const scholarships = [
 export const hostel = {
   facilities: [
     ['Furnished Standard & Studio Rooms', 'Furnished with wooden bed, foam mattress, study desk, ergonomic chair, wardrobe, book rack, geyser in attached bathrooms, and AC / air-cooling options.'],
-    ['Multi-Cuisine Mess & Dining Halls', "Nutritious dining halls offering Standard Vegetarian Mess (Standard 4-Meal ₹50,000/yr, Standard 3-Meal ₹46,000/yr, Standard 2-Meal ₹42,000/yr, Special Multi-Cuisine Mess ₹58,000/yr), alongside Uni-Mall food courts featuring Domino's, Subway, CCD, and Haldiram's."],
+    ['Multi-Cuisine Mess & Dining Halls', "Nutritious dining halls offering Standard Vegetarian Mess (₹40,000 / Session), Special / Multi-Cuisine Mess (₹55,000 / Session), and Non-Vegetarian Dining Add-On (₹60,000 / Session), alongside Uni-Mall food courts featuring Domino's, Subway, CCD, and Haldiram's (Pay As You Eat)."],
     ['Uni-Hospital (24/7 Medical Care)', 'On-campus 50+ bed hospital with residential doctors, round-the-clock emergency care, in-house pharmacy, dental clinic, and ambulance service.'],
     ['Uni-Mall (6-Storey Commercial Mall)', 'On-campus mall with department stores, clothing outlets, banks, ATMs, post office, salons, electronics, stationery, and cafes.'],
     ['Multi-Tier Security & Biometrics', '24/7 security personnel, automated turnstiles, biometric entry/exit logs, and 4,000+ CCTV surveillance cameras across all residential towers.'],
@@ -969,7 +969,7 @@ export const faqs = [
   ],
   [
     'What are the hostel room choices, mess food options, and annual costs?',
-    'Hostel rooms are available in Air-Cooled and AC variants from 1-seater to 6-seater layouts, costing between ₹83,000/yr (4-Seater Standard) and ₹1,53,000/yr (1-Seater AC). Students can independently opt for the Standard 4-meal Mess (₹40,000/yr), Special Mess (₹50,000/yr), or utilize campus food kiosks. Industrial laundry service is ₹5,400/year for 40 wash cycles.'
+    'Hostel rooms are available in Air-Cooled and AC variants from 1-seater to 8-seater layouts, costing between ₹72,000/yr (5/6/7/8-Seater Air-Cooled) and ₹1,53,000/yr (1-Seater Standard AC), or Studio Apartments from ₹1,00,000 to ₹1,90,000/yr. Students can independently opt for Standard Vegetarian Mess (₹40,000/session), Special Multi-Cuisine Mess (₹55,000/session), Non-Vegetarian Dining Add-On (₹60,000/session), or utilize campus food kiosks. Uni-Laundry service is ₹5,400/session.'
   ],
   [
     'What are the highest and average placement packages at LPU?',

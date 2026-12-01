@@ -152,7 +152,7 @@ class RuleEngine:
             ('Studio Apartments & Luxury Hostel Facilities',
              'LPU Studio Apartments include Split AC, private kitchenette with induction, attached geyser washroom, study desks, and weekly housekeeping. Annual rates: 1-Seater ₹1,90,000; 2-Seater ₹1,40,000; 3-Seater ₹1,20,000; 4-Seater ₹1,00,000 per academic year.'),
             ('Hostel Reallocation, Mess & Laundry Policy',
-             'Students can change room types, opt in or out of mess plans (₹42,000–₹58,000/yr), add Uni-Laundry (₹5,400/yr), or convert to Day Scholar status annually via the UMS reallocation window in April–May.'),
+             'Students can change room types, opt in or out of mess plans (Standard Veg ₹40,000, Special Multi-Cuisine ₹55,000, Non-Veg Add-On ₹60,000 per session), add Uni-Laundry (₹5,400/session), or convert to Day Scholar status annually via the UMS reallocation window in April–May.'),
         ]
 
         def count_word_matches(haystack, title_text):
@@ -343,7 +343,7 @@ class RuleEngine:
                 "• **Standard Air-Cooled Rooms (Annual):** 4-Seater ₹83,000 | 3-Seater ₹98,000 | 2-Seater ₹1,13,000\n"
                 "• **Standard AC Rooms (Annual):** 4-Seater ₹93,000 | 3-Seater ₹1,13,000 | 2-Seater ₹1,33,000 | 1-Seater ₹1,53,000\n"
                 "• **Studio Apartments AC + Kitchenette (Annual):** 4-Seater ₹1,00,000 | 3-Seater ₹1,20,000 | 2-Seater ₹1,40,000 | 1-Seater ₹1,90,000\n"
-                "• **Mess Dining Plans (Annual):** 2-Meal ₹42,000 | 3-Meal ₹46,000 | 4-Meal ₹50,000 | Special Multi-Cuisine ₹58,000\n"
+                "• **Mess Dining Plans (Annual / 10-Mo Session):** Standard Veg ₹40,000 | Special Multi-Cuisine ₹55,000 | Non-Veg Add-On ₹60,000 | Uni-Mall Pay As You Eat\n"
                 "• **Automated Laundry (Optional):** ₹5,400 / year\n"
                 "• **Campus Amenities:** 24/7 Uni-Hospital (50+ beds), 6-storey Uni-Mall, Olympic swimming pool, and 4,000+ CCTV biometric security."
             )
