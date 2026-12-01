@@ -102,7 +102,7 @@ export default function FloatingAiAssistant({ go, page }) {
     {
       id: 1,
       sender: 'bot',
-      text: "Hello! I'm your Student Helpdesk Assistant 👋\nAsk me anything about programmes, semester fees, scholarships, or hostel life.",
+      text: "Hello! I'm your Student Helpdesk Assistant.\nAsk me anything about programmes, semester fees, scholarships, or hostel life.",
       time: 'Just now',
     },
   ]);

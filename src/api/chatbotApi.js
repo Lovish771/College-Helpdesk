@@ -88,7 +88,7 @@ const formatComparisonResponse = (p1, p2) => {
   const f1 = fees[p1.id] || { tuition: '₹1,60,000 / sem' };
   const f2 = fees[p2.id] || { tuition: '₹2,00,000 / sem' };
 
-  return `### 📊 Deep Comparative Analysis: **${p1.short}** vs **${p2.short}**
+  return `### Deep Comparative Analysis: **${p1.short}** vs **${p2.short}**
 *Lovely Professional University (Session 2026-27 Verified)*
 
 ---
@@ -166,7 +166,7 @@ function answer(intent, p, semester) {
       `Examination Fee: ${f.other}`,
       `Hostel Accommodation: ${f.hostel}`,
       `LPUNEST Scholarship Slabs: ${f.scholarship}`,
-    ])}\n\n💡 *Scholarship Benefit:* With a qualifying score in LPUNEST or 90%+ in 10+2 board, your per-semester tuition fee can be reduced by up to 50%!`;
+    ])}\n\n*Scholarship Benefit:* With a qualifying score in LPUNEST or 90%+ in 10+2 board, your per-semester tuition fee can be reduced by up to 50%!`;
   }
   if (intent === 'eligibility_query') {
     return `Eligibility Criteria for **${p.name} (${p.short})** at Lovely Professional University:\n\n${list([
@@ -192,15 +192,21 @@ function mockReply(message, cid) {
   if (!intent && prog) intent = 'program_query';
 
   if (!intent) {
-    const stopwords = new Set(['what', 'when', 'where', 'which', 'how', 'the', 'for', 'and', 'with', 'are', 'you', 'can', 'tell', 'about', 'lpu', 'is', 'in', 'to', 'of', 'a', 'an', 'do', 'does', 'rule']);
+    const stopwords = new Set(['what', 'when', 'where', 'which', 'how', 'the', 'for', 'and', 'with', 'are', 'you', 'can', 'tell', 'about', 'lpu', 'is', 'in', 'to', 'of', 'a', 'an', 'do', 'does', 'rule', 'it', 'this', 'that']);
     const tokens = (message.toLowerCase().match(/[a-z0-9]{2,}/g) || []).filter((t) => !stopwords.has(t));
     if (tokens.length > 0) {
       let bestArt = null;
       let bestScore = 0;
       for (const art of mockArticles) {
-        const hay = `${art.title} ${art.category} ${art.tag} ${art.answer}`.toLowerCase();
-        let score = tokens.reduce((acc, tok) => acc + (hay.includes(tok) ? 1 : 0), 0);
-        if (tokens.some((tok) => art.title.toLowerCase().includes(tok))) score += 1;
+        const hayWords = new Set(`${art.title} ${art.category} ${art.tag} ${art.answer}`.toLowerCase().match(/[a-z0-9]{2,}/g) || []);
+        const titleWords = new Set((art.title || '').toLowerCase().match(/[a-z0-9]{2,}/g) || []);
+        let score = 0;
+        for (const tok of tokens) {
+          if (hayWords.has(tok)) {
+            score += 1;
+            if (titleWords.has(tok)) score += 2;
+          }
+        }
         if (score > bestScore) {
           bestScore = score;
           bestArt = art;
@@ -229,7 +235,7 @@ function mockReply(message, cid) {
   if (intent === 'greeting') {
     return {
       ...base,
-      reply: 'Hello! 👋 Welcome to Student Helpdesk.\n\nI can help you explore 150+ degree programmes, check LPUNEST cutoff & scholarship slabs, view semester fee structures, and guide your admission step-by-step.\n\nWhat would you like to know today?',
+      reply: 'Hello! Welcome to Student Helpdesk.\n\nI can help you explore 150+ degree programmes, check LPUNEST cutoff & scholarship slabs, view semester fee structures, and guide your admission step-by-step.\n\nWhat would you like to know today?',
       intent,
       confidence: 0.98,
       suggestions: ['Available Programs', 'Fee Structure', 'LPUNEST Scholarship', 'Hostel Facilities'],
