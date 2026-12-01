@@ -156,10 +156,17 @@ def delete_user(user_id):
     if user.email == getattr(g.current_user, 'email', None):
         return jsonify({'success': False, 'error': 'Cannot delete your own administrator account.'}), 400
 
-    # Also delete associated conversation sessions
-    ConversationSession.query.filter_by(user_id=user.id).delete()
-    db.session.delete(user)
-    db.session.commit()
+    # Delete associated chat messages and conversation sessions first to satisfy FK constraints
+    try:
+        session_ids = [s.id for s in ConversationSession.query.filter_by(user_id=user.id).all()]
+        if session_ids:
+            ChatMessage.query.filter(ChatMessage.session_id.in_(session_ids)).delete(synchronize_session=False)
+        ConversationSession.query.filter_by(user_id=user.id).delete(synchronize_session=False)
+        db.session.delete(user)
+        db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': f'Failed to delete user: {str(e)}'}), 500
 
     return jsonify({
         'success': True,
@@ -404,6 +411,24 @@ def admin_conversations():
         'limit': limit,
         'totalPages': (total + limit - 1) // limit if limit > 0 else 1
     }), 200
+
+
+@bp.route('/admin/conversations/<session_id>', methods=['DELETE'])
+@admin_required
+def admin_delete_conversation(session_id):
+    """Permanently delete a specific user conversation session and its messages from the database."""
+    session = ConversationSession.query.get(session_id)
+    if not session:
+        return jsonify({'success': False, 'error': 'Conversation session not found'}), 404
+
+    try:
+        ChatMessage.query.filter_by(session_id=session_id).delete(synchronize_session=False)
+        db.session.delete(session)
+        db.session.commit()
+        return jsonify({'success': True, 'message': 'Conversation permanently deleted'}), 200
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 @bp.route('/admin/db-explorer', methods=['GET'])
 @admin_required

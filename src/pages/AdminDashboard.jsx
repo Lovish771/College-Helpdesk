@@ -12,6 +12,17 @@ import { resolveApiUrl } from '../api/client';
 import { PageHead } from '../utils/useAsync';
 import { formatISTTime, formatISTDate, formatISTDateTime } from '../utils/dateUtils';
 
+const maskEmail = (raw) => {
+  if (!raw || typeof raw !== 'string') return 'Anonymous';
+  const trimmed = raw.trim();
+  const atIdx = trimmed.indexOf('@');
+  if (atIdx <= 0) return trimmed.length > 4 ? `${trimmed.slice(0, 3)}***` : trimmed;
+  const local = trimmed.slice(0, atIdx);
+  const domain = trimmed.slice(atIdx + 1);
+  const visible = local.slice(0, Math.min(3, local.length));
+  return `${visible}${'*'.repeat(Math.max(3, Math.min(6, local.length - visible.length)))}@${domain}`;
+};
+
 export default function AdminDashboard({ go, onOpenAuth }) {
   const { user, token, isAdmin, logout } = useAuth();
 
@@ -449,6 +460,23 @@ export default function AdminDashboard({ go, onOpenAuth }) {
     }
   };
 
+  const handleDeleteConversation = async (sessionId) => {
+    if (!token || !sessionId) return;
+    setConversations((prev) => prev.filter((c) => c.sessionId !== sessionId));
+    setConversationsTotal((prev) => Math.max(0, prev - 1));
+    try {
+      const res = await fetch(resolveApiUrl(`/api/admin/conversations/${encodeURIComponent(sessionId)}`), {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (handleUnauthorized(res)) return;
+      if (!res.ok) fetchConversations();
+    } catch (err) {
+      console.error('Failed to delete conversation:', err);
+      fetchConversations();
+    }
+  };
+
   const handleDeleteUser = async () => {
     if (!userToDelete || !token) return;
     setDeletingUser(true);
@@ -612,7 +640,7 @@ export default function AdminDashboard({ go, onOpenAuth }) {
             { id: 'overview', label: 'Overview', icon: BarChart3 },
             { id: 'users', label: `Users (${usersTotal})`, icon: Users },
             { id: 'conversations', label: `Live Chats (${conversationsTotal})`, icon: MessageSquare },
-            { id: 'nlp_study', label: 'NLP & Quality', icon: BrainCircuit },
+            { id: 'nlp_study', label: 'Response Analytics', icon: BrainCircuit },
             { id: 'db_explorer', label: 'Database', icon: Database },
             { id: 'security_logs', label: 'Security', icon: ShieldAlert },
           ].map(({ id, label, icon: Icon }) => {
@@ -766,7 +794,7 @@ export default function AdminDashboard({ go, onOpenAuth }) {
                         "{selectedComparisonLog.query}"
                       </h4>
                       <p className="text-[11px] text-slate-400 mt-0.5">
-                        Asked by: <strong>{selectedComparisonLog.userEmail || selectedComparisonLog.user}</strong> • {selectedComparisonLog.timestamp ? formatISTDateTime(selectedComparisonLog.timestamp) : 'Recent session'}
+                        Asked by: <strong>{maskEmail(selectedComparisonLog.userEmail || selectedComparisonLog.user)}</strong> • {selectedComparisonLog.timestamp ? formatISTDateTime(selectedComparisonLog.timestamp) : 'Recent session'}
                       </p>
                     </div>
 
@@ -1124,96 +1152,6 @@ export default function AdminDashboard({ go, onOpenAuth }) {
                   </tbody>
                 </table>
               </div>
-            </div>
-
-            {/* Compact Live NLTK Preprocessing Sandbox */}
-            <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white font-display">
-                    NLTK Preprocessing &amp; Lemmatization Sandbox
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Inspect tokenization, stopword removal, and lemmatization for any query.
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {[
-                    'Can students with 1 backlog sit for placements?',
-                    'How to change hostel room?',
-                    'What is CA and grading?',
-                  ].map((preset, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => {
-                        setInteractiveQuery(preset);
-                        handleTestNlpPipeline(preset);
-                      }}
-                      className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-orange-50 dark:hover:bg-orange-950/40 text-slate-700 dark:text-slate-300 hover:text-orange-600 text-[11px] font-medium transition-colors cursor-pointer"
-                    >
-                      Preset {idx + 1}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  placeholder="Type a student query to inspect tokens & lemmas..."
-                  value={interactiveQuery}
-                  onChange={(e) => setInteractiveQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') handleTestNlpPipeline();
-                  }}
-                  className="flex-1 px-4 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
-                />
-                <button
-                  type="button"
-                  onClick={() => handleTestNlpPipeline()}
-                  disabled={testingNlp || !interactiveQuery.trim()}
-                  className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold transition-all disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
-                >
-                  {testingNlp ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
-                  <span>Run</span>
-                </button>
-              </div>
-
-              {nlpTestResult && (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
-                  <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 space-y-1">
-                    <span className="text-[10px] font-bold uppercase text-slate-400">Tokens ({nlpTestResult.tokens?.length || 0})</span>
-                    <div className="flex flex-wrap gap-1">
-                      {(nlpTestResult.tokens || []).map((t, i) => (
-                        <span key={i} className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 text-[10px] font-mono border border-slate-200 dark:border-slate-700">
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 space-y-1">
-                    <span className="text-[10px] font-bold uppercase text-slate-400">Filtered</span>
-                    <div className="flex flex-wrap gap-1">
-                      {(nlpTestResult.filteredTokens || []).map((t, i) => (
-                        <span key={i} className="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 text-[10px] font-mono border border-blue-200 dark:border-blue-900">
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="p-3 rounded-2xl bg-orange-50/60 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-900/50 space-y-1">
-                    <span className="text-[10px] font-bold uppercase text-orange-600 dark:text-orange-400">Lemmas</span>
-                    <div className="flex flex-wrap gap-1">
-                      {(nlpTestResult.lemmas || []).map((t, i) => (
-                        <span key={i} className="px-1.5 py-0.5 rounded bg-orange-600 text-white text-[10px] font-bold font-mono">
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
             </div>
           </div>
         )}
@@ -1587,7 +1525,7 @@ export default function AdminDashboard({ go, onOpenAuth }) {
                       >
                         <div className="flex items-center justify-between text-xs mb-1 gap-2">
                           <span className="font-bold text-slate-900 dark:text-white truncate">
-                            {group.email}
+                            {maskEmail(group.email)}
                           </span>
                           <span className="text-[10px] text-slate-400 shrink-0">
                             {formatISTTime(group.lastActivity)}
@@ -1618,7 +1556,7 @@ export default function AdminDashboard({ go, onOpenAuth }) {
                       <div>
                         <span className="text-slate-400 text-[11px] block">User Email &amp; Complete Chat History:</span>
                         <strong className="text-slate-900 dark:text-white text-sm font-mono">
-                          {activeEmailGroup.email}
+                          {maskEmail(activeEmailGroup.email)}
                         </strong>
                       </div>
                       <span className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -1632,7 +1570,17 @@ export default function AdminDashboard({ go, onOpenAuth }) {
                           <span className="font-bold text-slate-700 dark:text-slate-300">
                             Session #{activeEmailGroup.sessions.length - sIdx}
                           </span>
-                          <span>{formatISTDateTime(sess.startedAt)}</span>
+                          <div className="flex items-center gap-2">
+                            <span>{formatISTDateTime(sess.startedAt)}</span>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteConversation(sess.sessionId)}
+                              title="Permanently delete this chat session"
+                              className="p-1 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </div>
 
                         <div className="space-y-3">

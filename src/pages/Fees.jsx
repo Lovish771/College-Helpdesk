@@ -31,7 +31,18 @@ export default function Fees({ go, ask }) {
   const [customScholarshipPercent, setCustomScholarshipPercent] = useState(30)
   const [customInputMode, setCustomInputMode] = useState('percent') // 'percent' | 'net_fee'
   const [directNetTuition, setDirectNetTuition] = useState('')
-  const [concessionType, setConcessionType] = useState('none') // 'none' | 'defense' | 'alumni'
+  const [concessionType, setConcessionType] = useState('none') // 'none' | 'teacher' | 'defense'
+
+  const getDisciplineTheme = (tag) => {
+    const t = (tag || '').toLowerCase()
+    if (t.includes('management') || t.includes('mba')) return { badge: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50', bar: 'from-emerald-500 to-teal-500' }
+    if (t.includes('computer') || t.includes('bca') || t.includes('mca')) return { badge: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800/50', bar: 'from-indigo-500 to-blue-500' }
+    if (t.includes('commerce') || t.includes('bba')) return { badge: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/50', bar: 'from-amber-500 to-orange-500' }
+    if (t.includes('law')) return { badge: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/50', bar: 'from-rose-500 to-pink-500' }
+    if (t.includes('science') || t.includes('pharmacy') || t.includes('medical')) return { badge: 'bg-cyan-50 text-cyan-700 border-cyan-200 dark:bg-cyan-950/40 dark:text-cyan-300 dark:border-cyan-800/50', bar: 'from-cyan-500 to-sky-500' }
+    if (t.includes('design') || t.includes('arts')) return { badge: 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/40 dark:text-violet-300 dark:border-violet-800/50', bar: 'from-violet-500 to-purple-500' }
+    return { badge: 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/50', bar: 'from-orange-500 to-amber-500' }
+  }
 
   // Residential & Mess State (full annual 10-month session rates synced with Hostel.jsx)
   const [includeHostel, setIncludeHostel] = useState(false)
@@ -148,27 +159,30 @@ export default function Fees({ go, ask }) {
       scholarshipPercent = Math.min(100, Math.max(0, Number(customScholarshipPercent) || 0))
     }
 
-    let concessionPercent = 0
-    if (concessionType === 'defense') concessionPercent = 5
-    else if (concessionType === 'alumni') concessionPercent = 10
-
-    const effectivePercent = Math.min(100, Math.round((scholarshipPercent + concessionPercent) * 100) / 100)
-
-    let netTuitionPerSem
-    let tuitionDiscountPerSem
+    let scholarshipDiscountPerSem = 0
+    let afterScholarshipPerSem = baseTuition
     if (
       scholarshipTier === 'custom' &&
       customInputMode === 'net_fee' &&
-      directNetTuition !== '' &&
-      concessionPercent === 0
+      directNetTuition !== ''
     ) {
       const parsedNet = Math.min(baseTuition, Math.max(0, parseInt(directNetTuition, 10) || 0))
-      netTuitionPerSem = parsedNet
-      tuitionDiscountPerSem = baseTuition - parsedNet
+      afterScholarshipPerSem = parsedNet
+      scholarshipDiscountPerSem = baseTuition - parsedNet
     } else {
-      tuitionDiscountPerSem = Math.round((baseTuition * effectivePercent) / 100)
-      netTuitionPerSem = Math.max(0, baseTuition - tuitionDiscountPerSem)
+      scholarshipDiscountPerSem = Math.round((baseTuition * scholarshipPercent) / 100)
+      afterScholarshipPerSem = Math.max(0, baseTuition - scholarshipDiscountPerSem)
     }
+
+    // Special Concession: 20% additional on the already-scholarshipped amount (Teacher or Defense only)
+    const hasSpecialConcession = concessionType === 'teacher' || concessionType === 'defense'
+    const concessionPercent = hasSpecialConcession ? 20 : 0
+    const concessionDiscountPerSem = hasSpecialConcession ? Math.round(afterScholarshipPerSem * 0.20) : 0
+    const netTuitionPerSem = Math.max(0, afterScholarshipPerSem - concessionDiscountPerSem)
+    const tuitionDiscountPerSem = baseTuition - netTuitionPerSem
+    const effectivePercent = baseTuition > 0
+      ? Math.round(((tuitionDiscountPerSem / baseTuition) * 100) * 100) / 100
+      : 0
 
     // Hostel & Mess are full annual (10-month session) fees — NO per-semester fee
     const roomInfo = HOSTEL_RATES[selectedHostelRoom] || HOSTEL_RATES['ac-2']
@@ -196,7 +210,9 @@ export default function Fees({ go, ask }) {
       durationYears,
       totalSemesters,
       scholarshipPercent,
+      scholarshipDiscountPerSem,
       concessionPercent,
+      concessionDiscountPerSem,
       effectivePercent,
       tuitionDiscountPerSem,
       netTuitionPerSem,
@@ -346,15 +362,17 @@ export default function Fees({ go, ask }) {
                 const duration = getDurationYears(p.duration)
                 const annualFee = semFee * 2
                 const cat1Waiver = Math.round(semFee * 0.7)
+                const theme = getDisciplineTheme(p.tags?.[0])
 
                 return (
                   <div
                     key={p.id}
-                    className="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-5 shadow-xs hover:shadow-md hover:border-orange-500/50 transition-all flex flex-col justify-between"
+                    className="group relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-5 shadow-xs hover:shadow-md hover:border-orange-500/50 transition-all flex flex-col justify-between"
                   >
+                    <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${theme.bar}`} />
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-3">
-                        <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-400 border border-orange-200/70 dark:border-orange-800/50">
+                        <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${theme.badge}`}>
                           {p.tags?.[0] || 'Engineering'}
                         </span>
                         <span className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold tabular-nums">
@@ -577,16 +595,16 @@ export default function Fees({ go, ask }) {
                   </div>
                 </div>
 
-                {/* Stackable Concessions */}
+                {/* Special Concessions: Teacher & Defense ONLY (20% additional on already-scholarshipped amount) */}
                 <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
                   <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 block mb-2">
-                    Special Concessions (Stackable with Scholarship):
+                    Special Concessions (20% additional on scholarshipped amount):
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     {[
                       { id: 'none', label: 'None (0%)' },
-                      { id: 'defense', label: 'Defense Personnel (5%)' },
-                      { id: 'alumni', label: 'Alumni / Sibling (10%)' },
+                      { id: 'teacher', label: 'Teacher / Faculty Ward (20%)' },
+                      { id: 'defense', label: 'Defense Personnel (20%)' },
                     ].map(c => (
                       <button
                         key={c.id}
@@ -719,25 +737,27 @@ export default function Fees({ go, ask }) {
 
             {/* Right Column: Sticky Financial Summary Card (5 cols) */}
             <div className="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg overflow-hidden sticky top-24">
-              <div className="bg-slate-900 dark:bg-slate-950 p-6 text-white border-b border-slate-800 relative">
+              <div className="bg-gradient-to-br from-orange-50 via-white to-amber-50/40 dark:from-slate-900 dark:via-slate-900 dark:to-orange-950/20 p-6 border-b border-slate-200 dark:border-slate-800 relative">
                 <div className="absolute inset-x-0 top-0 h-1 bg-orange-600" />
-                <span className="text-[11px] font-bold uppercase tracking-wider text-orange-400">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-orange-600 dark:text-orange-400">
                   Comprehensive Tenure Estimate
                 </span>
-                <h2 className="font-display text-2xl font-bold mt-1">{activeCalcProgram.name}</h2>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-1">
+                  {activeCalcProgram.name}
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Full {calculations.durationYears}-Year Academic {includeHostel ? '& Campus Living ' : ''}Budget
                 </p>
 
-                <div className="mt-5 pt-4 border-t border-slate-800 flex items-baseline justify-between gap-3">
+                <div className="mt-5 pt-4 border-t border-slate-200/80 dark:border-slate-800 flex items-baseline justify-between gap-3">
                   <div>
-                    <div className="text-xs text-slate-400">Net Estimated Degree Total</div>
-                    <div className="font-display text-3xl font-extrabold tabular-nums">
+                    <div className="text-xs text-slate-500 dark:text-slate-400">Net Estimated Degree Total</div>
+                    <div className="font-display text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums">
                       ₹{calculations.grandDegreeTotal.toLocaleString('en-IN')}
                     </div>
                   </div>
                   {calculations.totalSavings > 0 && (
-                    <span className="inline-block px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold tabular-nums shrink-0">
+                    <span className="inline-block px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-xs font-bold tabular-nums shrink-0">
                       Save ₹{calculations.totalSavings.toLocaleString('en-IN')}
                     </span>
                   )}
@@ -759,11 +779,20 @@ export default function Fees({ go, ask }) {
                       </span>
                     </div>
 
-                    {calculations.tuitionDiscountPerSem > 0 && (
+                    {calculations.scholarshipDiscountPerSem > 0 && (
                       <div className="flex justify-between items-center text-emerald-700 dark:text-emerald-400">
-                        <span>Scholarship / Concession ({calculations.effectivePercent}%)</span>
+                        <span>Scholarship Waiver ({calculations.scholarshipPercent}%)</span>
                         <span className="font-semibold tabular-nums">
-                          -₹{calculations.tuitionDiscountPerSem.toLocaleString('en-IN')}
+                          -₹{calculations.scholarshipDiscountPerSem.toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                    )}
+
+                    {calculations.concessionDiscountPerSem > 0 && (
+                      <div className="flex justify-between items-center text-emerald-700 dark:text-emerald-400">
+                        <span>Special Concession (20% on net)</span>
+                        <span className="font-semibold tabular-nums">
+                          -₹{calculations.concessionDiscountPerSem.toLocaleString('en-IN')}
                         </span>
                       </div>
                     )}

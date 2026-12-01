@@ -2,7 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { sendMessage, resetConversation } from '../api/chatbotApi';
 import { getStoredItem, setStoredItem } from '../utils/storage';
 
-const uid = () => Math.random().toString(36).slice(2, 10);
+const uid = () => {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID().slice(0, 8);
+  }
+  return Date.now().toString(36);
+};
 
 const defaultWelcomeChat = () => [
   {
@@ -234,14 +239,75 @@ export default function useChat() {
     }
   }, []);
 
-  const open = useCallback((h) => {
+  const open = useCallback(async (h) => {
     archiveCurrent();
     if (!h) return;
     setCid(h.id);
     cidRef.current = h.id;
     setLoading(false);
-    setMessages(Array.isArray(h.messages) ? h.messages : defaultWelcomeChat());
+    if (Array.isArray(h.messages) && h.messages.length > 0) {
+      setMessages(h.messages);
+      return;
+    }
+    try {
+      const token = getStoredItem('lpu_auth_token');
+      if (token) {
+        const res = await fetch(`/api/conversations/${encodeURIComponent(h.id)}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.success && Array.isArray(data.messages) && data.messages.length > 0) {
+            const mapped = data.messages.map((m) => ({
+              id: m.id,
+              role: m.role === 'user' ? 'user' : 'bot',
+              text: m.content,
+              time: m.createdAt ? new Date(m.createdAt) : new Date(),
+              intent: m.intent,
+              confidence: m.confidence
+            }));
+            setMessages(mapped);
+            setHistory((prev) => prev.map((item) => (item.id === h.id ? { ...item, messages: mapped } : item)));
+            return;
+          }
+        }
+      }
+    } catch {}
+    setMessages(defaultWelcomeChat());
   }, [archiveCurrent]);
+
+  // Sync previous chats from backend for authenticated users so chats persist across logins
+  useEffect(() => {
+    const token = getStoredItem('lpu_auth_token');
+    if (!token) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/conversations', {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (!res.ok || cancelled) return;
+        const data = await res.json();
+        if (!data.success || !Array.isArray(data.conversations)) return;
+        setHistory((prev) => {
+          const byId = new Map(prev.map((item) => [item.id, item]));
+          for (const srv of data.conversations) {
+            const existing = byId.get(srv.id);
+            byId.set(srv.id, {
+              id: srv.id,
+              title: srv.title || existing?.title || 'Previous Chat',
+              updatedAt: srv.updatedAt || srv.createdAt || existing?.updatedAt,
+              messages: existing?.messages || []
+            });
+          }
+          return Array.from(byId.values()).sort(
+            (a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0)
+          );
+        });
+      } catch {}
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     const a = () => setOnline(true);
