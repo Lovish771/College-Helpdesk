@@ -73,8 +73,8 @@ export function AuthProvider({ children }) {
             setSession({ token, user: data.user });
             setStoredItem('lpu_auth_user', data.user);
           }
-        } else if (res.status === 401 && data && data.token_invalid) {
-          // Only a token the server actively rejects ends the session.
+        } else if (res.status === 401) {
+          // Any 401 from /api/auth/me means the stored token is expired or invalid.
           if (isMounted) applySession(null, null);
         }
         // Anything else (503, cold start, network) keeps the stored session;

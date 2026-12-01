@@ -13,7 +13,7 @@ import { PageHead } from '../utils/useAsync';
 import { formatISTTime, formatISTDate, formatISTDateTime } from '../utils/dateUtils';
 
 export default function AdminDashboard({ go, onOpenAuth }) {
-  const { user, token, isAdmin } = useAuth();
+  const { user, token, isAdmin, logout } = useAuth();
 
   const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'users' | 'conversations' | 'unanswered_tracker' | 'db_explorer' | 'security_logs' | 'nlp_study'
   const [range, setRange] = useState('30d');
@@ -75,6 +75,16 @@ export default function AdminDashboard({ go, onOpenAuth }) {
   const [userToDelete, setUserToDelete] = useState(null);
   const [deletingUser, setDeletingUser] = useState(false);
 
+  const handleUnauthorized = useCallback((res) => {
+    if (res && res.status === 401) {
+      logout();
+      setLoadError('Your admin session expired or is invalid. Please sign in again.');
+      onOpenAuth?.();
+      return true;
+    }
+    return false;
+  }, [logout, onOpenAuth]);
+
   const fetchMetrics = useCallback(async () => {
     if (!token) return;
     setLoadingMetrics(true);
@@ -82,6 +92,7 @@ export default function AdminDashboard({ go, onOpenAuth }) {
       const res = await fetch(resolveApiUrl(`/api/admin/metrics?range=${range}`), {
         headers: { Authorization: `Bearer ${token}` }
       });
+      if (handleUnauthorized(res)) return;
       if (res.ok) {
         const data = await res.json();
         if (data.success) {
@@ -97,7 +108,7 @@ export default function AdminDashboard({ go, onOpenAuth }) {
     } finally {
       setLoadingMetrics(false);
     }
-  }, [token, range]);
+  }, [token, range, handleUnauthorized]);
 
   const fetchUsers = useCallback(async () => {
     if (!token) return;
@@ -106,6 +117,7 @@ export default function AdminDashboard({ go, onOpenAuth }) {
       const res = await fetch(resolveApiUrl(`/api/admin/users?page=${usersPage}&limit=8&q=${encodeURIComponent(usersSearch)}`), {
         headers: { Authorization: `Bearer ${token}` }
       });
+      if (handleUnauthorized(res)) return;
       if (res.ok) {
         const data = await res.json();
         if (data.success) {
@@ -119,7 +131,7 @@ export default function AdminDashboard({ go, onOpenAuth }) {
     } finally {
       setLoadingUsers(false);
     }
-  }, [token, usersPage, usersSearch]);
+  }, [token, usersPage, usersSearch, handleUnauthorized]);
 
   const fetchLogs = useCallback(async () => {
     if (!token) return;
@@ -128,6 +140,7 @@ export default function AdminDashboard({ go, onOpenAuth }) {
       const res = await fetch(resolveApiUrl('/api/admin/logs?limit=15'), {
         headers: { Authorization: `Bearer ${token}` }
       });
+      if (handleUnauthorized(res)) return;
       if (res.ok) {
         const data = await res.json();
         if (data.success) {
@@ -139,7 +152,7 @@ export default function AdminDashboard({ go, onOpenAuth }) {
     } finally {
       setLoadingLogs(false);
     }
-  }, [token]);
+  }, [token, handleUnauthorized]);
 
   const fetchConversations = useCallback(async () => {
     if (!token) return;
@@ -148,6 +161,7 @@ export default function AdminDashboard({ go, onOpenAuth }) {
       const res = await fetch(resolveApiUrl(`/api/admin/conversations?page=${conversationsPage}&limit=15&q=${encodeURIComponent(conversationsSearch)}`), {
         headers: { Authorization: `Bearer ${token}` }
       });
+      if (handleUnauthorized(res)) return;
       if (res.ok) {
         const data = await res.json();
         if (data.success) {
@@ -164,7 +178,7 @@ export default function AdminDashboard({ go, onOpenAuth }) {
     } finally {
       setLoadingConversations(false);
     }
-  }, [token, conversationsPage, conversationsSearch]);
+  }, [token, conversationsPage, conversationsSearch, handleUnauthorized]);
 
   const fetchUnansweredTracker = useCallback(async () => {
     if (!token) return;
@@ -173,6 +187,7 @@ export default function AdminDashboard({ go, onOpenAuth }) {
       const res = await fetch(resolveApiUrl('/api/admin/unanswered-tracker'), {
         headers: { Authorization: `Bearer ${token}` }
       });
+      if (handleUnauthorized(res)) return;
       if (res.ok) {
         const data = await res.json();
         if (data.success) setUnansweredTracker(data);
@@ -182,7 +197,7 @@ export default function AdminDashboard({ go, onOpenAuth }) {
     } finally {
       setLoadingTracker(false);
     }
-  }, [token]);
+  }, [token, handleUnauthorized]);
 
   const handleResolveUnanswered = async (queryId) => {
     if (!token) return;
@@ -300,6 +315,7 @@ export default function AdminDashboard({ go, onOpenAuth }) {
       const res = await fetch(resolveApiUrl(`/api/admin/db-explorer?table=${encodeURIComponent(targetTable)}&page=${targetPage}&limit=15`), {
         headers: { Authorization: `Bearer ${token}` }
       });
+      if (handleUnauthorized(res)) return;
       if (res.ok) {
         const data = await res.json();
         if (data.success) {
@@ -311,7 +327,7 @@ export default function AdminDashboard({ go, onOpenAuth }) {
     } finally {
       setLoadingDb(false);
     }
-  }, [token, dbTable, dbPage]);
+  }, [token, dbTable, dbPage, handleUnauthorized]);
 
   const fetchNlpEvaluation = useCallback(async () => {
     if (!token) return;
@@ -320,6 +336,7 @@ export default function AdminDashboard({ go, onOpenAuth }) {
       const res = await fetch(resolveApiUrl('/api/admin/nlp-evaluation'), {
         headers: { Authorization: `Bearer ${token}` }
       });
+      if (handleUnauthorized(res)) return;
       if (res.ok) {
         const data = await res.json();
         setNlpData(data);
@@ -329,7 +346,7 @@ export default function AdminDashboard({ go, onOpenAuth }) {
     } finally {
       setLoadingNlp(false);
     }
-  }, [token]);
+  }, [token, handleUnauthorized]);
 
   // Client-side stale-while-revalidate tab cache (30s TTL) for instant 0ms tab switches
   const tabFetchedAtRef = useRef({});
