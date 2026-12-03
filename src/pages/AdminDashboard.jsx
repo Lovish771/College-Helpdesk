@@ -1598,11 +1598,6 @@ export default function AdminDashboard({ go, onOpenAuth }) {
                                         {m.intent}
                                       </span>
                                     )}
-                                    {!isUser && m.confidence !== null && m.confidence !== undefined && (
-                                      <span className="text-emerald-600 dark:text-emerald-400 font-bold text-[9px]">
-                                        {Math.round(m.confidence * 100)}%
-                                      </span>
-                                    )}
                                   </div>
 
                                   <div

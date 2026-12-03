@@ -35,13 +35,13 @@ export default function Fees({ go, ask }) {
 
   const getDisciplineTheme = (tag) => {
     const t = (tag || '').toLowerCase()
-    if (t.includes('management') || t.includes('mba')) return { badge: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50', bar: 'from-emerald-500 to-teal-500' }
-    if (t.includes('computer') || t.includes('bca') || t.includes('mca')) return { badge: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800/50', bar: 'from-indigo-500 to-blue-500' }
-    if (t.includes('commerce') || t.includes('bba')) return { badge: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/50', bar: 'from-amber-500 to-orange-500' }
-    if (t.includes('law')) return { badge: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/50', bar: 'from-rose-500 to-pink-500' }
-    if (t.includes('science') || t.includes('pharmacy') || t.includes('medical')) return { badge: 'bg-cyan-50 text-cyan-700 border-cyan-200 dark:bg-cyan-950/40 dark:text-cyan-300 dark:border-cyan-800/50', bar: 'from-cyan-500 to-sky-500' }
-    if (t.includes('design') || t.includes('arts')) return { badge: 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/40 dark:text-violet-300 dark:border-violet-800/50', bar: 'from-violet-500 to-purple-500' }
-    return { badge: 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/50', bar: 'from-orange-500 to-amber-500' }
+    if (t.includes('management') || t.includes('mba')) return { badgeClass: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25', borderClass: 'border-emerald-200 dark:border-emerald-900/50 hover:border-emerald-400' }
+    if (t.includes('computer') || t.includes('bca') || t.includes('mca')) return { badgeClass: 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/25', borderClass: 'border-blue-200 dark:border-blue-900/50 hover:border-blue-400' }
+    if (t.includes('commerce') || t.includes('bba')) return { badgeClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25', borderClass: 'border-amber-200 dark:border-amber-900/50 hover:border-amber-400' }
+    if (t.includes('law')) return { badgeClass: 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/25', borderClass: 'border-rose-200 dark:border-rose-900/50 hover:border-rose-400' }
+    if (t.includes('science') || t.includes('pharmacy') || t.includes('medical')) return { badgeClass: 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/25', borderClass: 'border-cyan-200 dark:border-cyan-900/50 hover:border-cyan-400' }
+    if (t.includes('design') || t.includes('arts')) return { badgeClass: 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/25', borderClass: 'border-purple-200 dark:border-purple-900/50 hover:border-purple-400' }
+    return { badgeClass: 'bg-orange-500/10 text-orange-700 dark:text-orange-300 border border-orange-500/25', borderClass: 'border-orange-200 dark:border-orange-900/50 hover:border-orange-400' }
   }
 
   // Residential & Mess State (full annual 10-month session rates synced with Hostel.jsx)
@@ -367,12 +367,11 @@ export default function Fees({ go, ask }) {
                 return (
                   <div
                     key={p.id}
-                    className="group relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-5 shadow-xs hover:shadow-md hover:border-orange-500/50 transition-all flex flex-col justify-between"
+                    className={`group bg-white dark:bg-slate-900 rounded-3xl border ${theme.borderClass} p-6 shadow-xs hover:shadow-lg transition-all flex flex-col justify-between`}
                   >
-                    <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${theme.bar}`} />
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-3">
-                        <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${theme.badge}`}>
+                        <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${theme.badgeClass}`}>
                           {p.tags?.[0] || 'Engineering'}
                         </span>
                         <span className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold tabular-nums">
