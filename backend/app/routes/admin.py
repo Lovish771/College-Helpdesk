@@ -170,6 +170,8 @@ def delete_user(user_id):
             ConversationSession.query.filter(ConversationSession.id.in_(session_ids)).delete(synchronize_session=False)
         db.session.delete(user)
         db.session.commit()
+        with _ADMIN_CACHE_LOCK:
+            _ADMIN_CACHE.clear()
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': f'Failed to delete user: {str(e)}'}), 500
@@ -437,6 +439,8 @@ def admin_delete_conversation(session_id):
         ConversationMessage.query.filter_by(session_id=session_id).delete(synchronize_session=False)
         db.session.delete(session)
         db.session.commit()
+        with _ADMIN_CACHE_LOCK:
+            _ADMIN_CACHE.clear()
         return jsonify({'success': True, 'message': 'Conversation permanently deleted'}), 200
     except Exception as e:
         db.session.rollback()
