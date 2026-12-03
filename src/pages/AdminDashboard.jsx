@@ -86,6 +86,7 @@ export default function AdminDashboard({ go, onOpenAuth }) {
   // Delete confirmation modal state
   const [userToDelete, setUserToDelete] = useState(null);
   const [deletingUser, setDeletingUser] = useState(false);
+  const [deleteUserError, setDeleteUserError] = useState(null);
 
   const handleUnauthorized = useCallback((res) => {
     if (res && res.status === 401) {
@@ -480,18 +481,29 @@ export default function AdminDashboard({ go, onOpenAuth }) {
   const handleDeleteUser = async () => {
     if (!userToDelete || !token) return;
     setDeletingUser(true);
+    setDeleteUserError(null);
     try {
       const res = await fetch(resolveApiUrl(`/api/admin/users/${userToDelete.id}`), {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` }
       });
+      if (handleUnauthorized(res)) return;
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
+        const deletedId = userToDelete.id;
+        setUsers((prev) => prev.filter((u) => u.id !== deletedId));
+        setUsersTotal((prev) => Math.max(0, prev - 1));
         setUserToDelete(null);
+        tabFetchedAtRef.current = {};
         fetchUsers();
         fetchMetrics();
+        fetchConversations();
+      } else {
+        setDeleteUserError(data.error || `Failed to delete user (${res.status}).`);
       }
     } catch (err) {
       console.error('Failed to delete user:', err);
+      setDeleteUserError('Network error while deleting user.');
     } finally {
       setDeletingUser(false);
     }
@@ -1865,9 +1877,17 @@ export default function AdminDashboard({ go, onOpenAuth }) {
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
               Are you sure you want to permanently delete <strong>{userToDelete.email}</strong>? This action will permanently erase their profile and all associated chat logs. This cannot be undone.
             </p>
+            {deleteUserError && (
+              <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-xs font-semibold text-rose-700 dark:text-rose-300">
+                {deleteUserError}
+              </div>
+            )}
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
-                onClick={() => setUserToDelete(null)}
+                onClick={() => {
+                  setUserToDelete(null)
+                  setDeleteUserError(null)
+                }}
                 className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
               >
                 Cancel
