@@ -161,12 +161,12 @@ def delete_user(user_id):
         from app.models import Feedback, UnansweredQuery
         session_ids = [s.id for s in ConversationSession.query.filter_by(user_id=user.id).all()]
         if session_ids:
-            msg_ids = [m.id for m in ChatMessage.query.filter(ChatMessage.session_id.in_(session_ids)).all()]
+            msg_ids = [m.id for m in ConversationMessage.query.filter(ConversationMessage.session_id.in_(session_ids)).all()]
             if msg_ids:
                 Feedback.query.filter(Feedback.message_id.in_(msg_ids)).delete(synchronize_session=False)
             Feedback.query.filter(Feedback.session_id.in_(session_ids)).delete(synchronize_session=False)
             UnansweredQuery.query.filter(UnansweredQuery.session_id.in_(session_ids)).delete(synchronize_session=False)
-            ChatMessage.query.filter(ChatMessage.session_id.in_(session_ids)).delete(synchronize_session=False)
+            ConversationMessage.query.filter(ConversationMessage.session_id.in_(session_ids)).delete(synchronize_session=False)
             ConversationSession.query.filter(ConversationSession.id.in_(session_ids)).delete(synchronize_session=False)
         db.session.delete(user)
         db.session.commit()
@@ -429,12 +429,12 @@ def admin_delete_conversation(session_id):
 
     try:
         from app.models import Feedback, UnansweredQuery
-        msg_ids = [m.id for m in ChatMessage.query.filter_by(session_id=session_id).all()]
+        msg_ids = [m.id for m in ConversationMessage.query.filter_by(session_id=session_id).all()]
         if msg_ids:
             Feedback.query.filter(Feedback.message_id.in_(msg_ids)).delete(synchronize_session=False)
         Feedback.query.filter_by(session_id=session_id).delete(synchronize_session=False)
         UnansweredQuery.query.filter_by(session_id=session_id).delete(synchronize_session=False)
-        ChatMessage.query.filter_by(session_id=session_id).delete(synchronize_session=False)
+        ConversationMessage.query.filter_by(session_id=session_id).delete(synchronize_session=False)
         db.session.delete(session)
         db.session.commit()
         return jsonify({'success': True, 'message': 'Conversation permanently deleted'}), 200
