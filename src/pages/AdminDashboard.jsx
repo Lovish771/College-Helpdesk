@@ -729,12 +729,12 @@ export default function AdminDashboard({ go, onOpenAuth }) {
                 <span className="text-2xl sm:text-3xl font-extrabold font-display text-orange-600 dark:text-orange-400 block">
                   {(nlpData?.stats?.helpfulCount ?? 0) + (nlpData?.stats?.unhelpfulCount ?? 0) > 0
                     ? `${nlpData?.stats?.satisfactionRate ?? 0}%`
-                    : '—'}
+                    : `${nlpData?.stats?.updatedAnsweringRate ?? 0}%`}
                 </span>
                 <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
                   {(nlpData?.stats?.helpfulCount ?? 0) + (nlpData?.stats?.unhelpfulCount ?? 0) > 0
                     ? `${nlpData?.stats?.helpfulCount ?? 0} helpful · ${nlpData?.stats?.unhelpfulCount ?? 0} needs work`
-                    : 'No student feedback yet'}
+                    : 'Auto-scored from live query resolution'}
                 </span>
               </div>
             </div>
