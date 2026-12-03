@@ -33,15 +33,20 @@ export default function Fees({ go, ask }) {
   const [directNetTuition, setDirectNetTuition] = useState('')
   const [concessionType, setConcessionType] = useState('none') // 'none' | 'teacher' | 'defense'
 
-  const getDisciplineTheme = (tag) => {
-    const t = (tag || '').toLowerCase()
-    if (t.includes('management') || t.includes('mba')) return { badgeClass: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25', borderClass: 'border-emerald-200 dark:border-emerald-900/50 hover:border-emerald-400' }
-    if (t.includes('computer') || t.includes('bca') || t.includes('mca')) return { badgeClass: 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/25', borderClass: 'border-blue-200 dark:border-blue-900/50 hover:border-blue-400' }
-    if (t.includes('commerce') || t.includes('bba')) return { badgeClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25', borderClass: 'border-amber-200 dark:border-amber-900/50 hover:border-amber-400' }
-    if (t.includes('law')) return { badgeClass: 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/25', borderClass: 'border-rose-200 dark:border-rose-900/50 hover:border-rose-400' }
-    if (t.includes('science') || t.includes('pharmacy') || t.includes('medical')) return { badgeClass: 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/25', borderClass: 'border-cyan-200 dark:border-cyan-900/50 hover:border-cyan-400' }
-    if (t.includes('design') || t.includes('arts')) return { badgeClass: 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/25', borderClass: 'border-purple-200 dark:border-purple-900/50 hover:border-purple-400' }
-    return { badgeClass: 'bg-orange-500/10 text-orange-700 dark:text-orange-300 border border-orange-500/25', borderClass: 'border-orange-200 dark:border-orange-900/50 hover:border-orange-400' }
+  const getDegreeBadge = (program) => {
+    const name = (program?.name || '').toLowerCase()
+    if (name.includes('b.tech')) return { label: 'B.Tech', badgeClass: 'bg-orange-500/10 text-orange-700 dark:text-orange-300 border border-orange-500/25', borderClass: 'border-orange-200 dark:border-orange-900/50 hover:border-orange-400' }
+    if (name.includes('m.tech')) return { label: 'M.Tech', badgeClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25', borderClass: 'border-amber-200 dark:border-amber-900/50 hover:border-amber-400' }
+    if (name.includes('mba')) return { label: 'MBA', badgeClass: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25', borderClass: 'border-emerald-200 dark:border-emerald-900/50 hover:border-emerald-400' }
+    if (name.includes('bba')) return { label: 'BBA', badgeClass: 'bg-teal-500/10 text-teal-700 dark:text-teal-300 border border-teal-500/25', borderClass: 'border-teal-200 dark:border-teal-900/50 hover:border-teal-400' }
+    if (name.includes('bca')) return { label: 'BCA', badgeClass: 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/25', borderClass: 'border-blue-200 dark:border-blue-900/50 hover:border-blue-400' }
+    if (name.includes('mca')) return { label: 'MCA', badgeClass: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25', borderClass: 'border-indigo-200 dark:border-indigo-900/50 hover:border-indigo-400' }
+    if (name.includes('b.com')) return { label: 'B.Com', badgeClass: 'bg-yellow-500/10 text-yellow-700 dark:text-yellow-300 border border-yellow-500/25', borderClass: 'border-yellow-200 dark:border-yellow-900/50 hover:border-yellow-400' }
+    if (name.includes('ll.b') || name.includes('law')) return { label: 'Law', badgeClass: 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/25', borderClass: 'border-rose-200 dark:border-rose-900/50 hover:border-rose-400' }
+    if (name.includes('pharm')) return { label: 'Pharmacy', badgeClass: 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/25', borderClass: 'border-cyan-200 dark:border-cyan-900/50 hover:border-cyan-400' }
+    if (name.includes('b.sc') || name.includes('m.sc')) return { label: name.includes('m.sc') ? 'M.Sc' : 'B.Sc', badgeClass: 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/25', borderClass: 'border-sky-200 dark:border-sky-900/50 hover:border-sky-400' }
+    if (name.includes('b.des') || name.includes('design')) return { label: 'B.Des', badgeClass: 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/25', borderClass: 'border-purple-200 dark:border-purple-900/50 hover:border-purple-400' }
+    return { label: program?.tags?.[0] || 'Degree', badgeClass: 'bg-slate-500/10 text-slate-700 dark:text-slate-300 border border-slate-500/25', borderClass: 'border-slate-200 dark:border-slate-800 hover:border-slate-400' }
   }
 
   // Residential & Mess State (full annual 10-month session rates synced with Hostel.jsx)
@@ -362,7 +367,7 @@ export default function Fees({ go, ask }) {
                 const duration = getDurationYears(p.duration)
                 const annualFee = semFee * 2
                 const cat1Waiver = Math.round(semFee * 0.7)
-                const theme = getDisciplineTheme(p.tags?.[0])
+                const theme = getDegreeBadge(p)
 
                 return (
                   <div
@@ -372,7 +377,7 @@ export default function Fees({ go, ask }) {
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-3">
                         <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${theme.badgeClass}`}>
-                          {p.tags?.[0] || 'Engineering'}
+                          {theme.label}
                         </span>
                         <span className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold tabular-nums">
                           {duration} Years · {duration * 2} Sems
