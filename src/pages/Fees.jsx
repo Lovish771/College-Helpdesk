@@ -35,18 +35,18 @@ export default function Fees({ go, ask }) {
 
   const getDegreeBadge = (program) => {
     const name = (program?.name || '').toLowerCase()
-    if (name.includes('b.tech')) return { label: 'B.Tech', badgeClass: 'bg-orange-500/10 text-orange-700 dark:text-orange-300 border border-orange-500/25', borderClass: 'border-orange-200 dark:border-orange-900/50 hover:border-orange-400' }
-    if (name.includes('m.tech')) return { label: 'M.Tech', badgeClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25', borderClass: 'border-amber-200 dark:border-amber-900/50 hover:border-amber-400' }
-    if (name.includes('mba')) return { label: 'MBA', badgeClass: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25', borderClass: 'border-emerald-200 dark:border-emerald-900/50 hover:border-emerald-400' }
-    if (name.includes('bba')) return { label: 'BBA', badgeClass: 'bg-teal-500/10 text-teal-700 dark:text-teal-300 border border-teal-500/25', borderClass: 'border-teal-200 dark:border-teal-900/50 hover:border-teal-400' }
-    if (name.includes('bca')) return { label: 'BCA', badgeClass: 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/25', borderClass: 'border-blue-200 dark:border-blue-900/50 hover:border-blue-400' }
-    if (name.includes('mca')) return { label: 'MCA', badgeClass: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25', borderClass: 'border-indigo-200 dark:border-indigo-900/50 hover:border-indigo-400' }
-    if (name.includes('b.com')) return { label: 'B.Com', badgeClass: 'bg-yellow-500/10 text-yellow-700 dark:text-yellow-300 border border-yellow-500/25', borderClass: 'border-yellow-200 dark:border-yellow-900/50 hover:border-yellow-400' }
-    if (name.includes('ll.b') || name.includes('law')) return { label: 'Law', badgeClass: 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/25', borderClass: 'border-rose-200 dark:border-rose-900/50 hover:border-rose-400' }
-    if (name.includes('pharm')) return { label: 'Pharmacy', badgeClass: 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/25', borderClass: 'border-cyan-200 dark:border-cyan-900/50 hover:border-cyan-400' }
-    if (name.includes('b.sc') || name.includes('m.sc')) return { label: name.includes('m.sc') ? 'M.Sc' : 'B.Sc', badgeClass: 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/25', borderClass: 'border-sky-200 dark:border-sky-900/50 hover:border-sky-400' }
-    if (name.includes('b.des') || name.includes('design')) return { label: 'B.Des', badgeClass: 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/25', borderClass: 'border-purple-200 dark:border-purple-900/50 hover:border-purple-400' }
-    return { label: program?.tags?.[0] || 'Degree', badgeClass: 'bg-slate-500/10 text-slate-700 dark:text-slate-300 border border-slate-500/25', borderClass: 'border-slate-200 dark:border-slate-800 hover:border-slate-400' }
+    if (name.includes('b.tech')) return { label: 'B.TECH', badgeClass: 'bg-gradient-to-r from-blue-600 via-indigo-600 to-cyan-500 text-white shadow-sm shadow-blue-500/25', borderClass: 'border-blue-300/80 dark:border-blue-800/70 hover:border-blue-500 dark:hover:border-blue-500' }
+    if (name.includes('m.tech')) return { label: 'M.TECH', badgeClass: 'bg-gradient-to-r from-indigo-600 to-purple-500 text-white shadow-sm shadow-indigo-500/25', borderClass: 'border-indigo-300/80 dark:border-indigo-800/70 hover:border-indigo-500 dark:hover:border-indigo-500' }
+    if (name.includes('mba')) return { label: 'MBA', badgeClass: 'bg-gradient-to-r from-emerald-600 to-teal-500 text-white shadow-sm shadow-emerald-500/25', borderClass: 'border-emerald-300/80 dark:border-emerald-800/70 hover:border-emerald-500 dark:hover:border-emerald-500' }
+    if (name.includes('bba')) return { label: 'BBA', badgeClass: 'bg-gradient-to-r from-teal-600 to-cyan-500 text-white shadow-sm shadow-teal-500/25', borderClass: 'border-teal-300/80 dark:border-teal-800/70 hover:border-teal-500 dark:hover:border-teal-500' }
+    if (name.includes('bca')) return { label: 'BCA', badgeClass: 'bg-gradient-to-r from-sky-600 to-blue-500 text-white shadow-sm shadow-sky-500/25', borderClass: 'border-sky-300/80 dark:border-sky-800/70 hover:border-sky-500 dark:hover:border-sky-500' }
+    if (name.includes('mca')) return { label: 'MCA', badgeClass: 'bg-gradient-to-r from-violet-600 to-indigo-500 text-white shadow-sm shadow-violet-500/25', borderClass: 'border-violet-300/80 dark:border-violet-800/70 hover:border-violet-500 dark:hover:border-violet-500' }
+    if (name.includes('b.com')) return { label: 'B.COM', badgeClass: 'bg-gradient-to-r from-amber-600 to-orange-500 text-white shadow-sm shadow-amber-500/25', borderClass: 'border-amber-300/80 dark:border-amber-800/70 hover:border-amber-500 dark:hover:border-amber-500' }
+    if (name.includes('ll.b') || name.includes('law')) return { label: 'LAW', badgeClass: 'bg-gradient-to-r from-rose-600 to-pink-500 text-white shadow-sm shadow-rose-500/25', borderClass: 'border-rose-300/80 dark:border-rose-800/70 hover:border-rose-500 dark:hover:border-rose-500' }
+    if (name.includes('pharm')) return { label: 'PHARMACY', badgeClass: 'bg-gradient-to-r from-cyan-600 to-teal-500 text-white shadow-sm shadow-cyan-500/25', borderClass: 'border-cyan-300/80 dark:border-cyan-800/70 hover:border-cyan-500 dark:hover:border-cyan-500' }
+    if (name.includes('b.sc') || name.includes('m.sc')) return { label: name.includes('m.sc') ? 'M.SC' : 'B.SC', badgeClass: 'bg-gradient-to-r from-cyan-600 to-blue-500 text-white shadow-sm shadow-cyan-500/25', borderClass: 'border-cyan-300/80 dark:border-cyan-800/70 hover:border-cyan-500 dark:hover:border-cyan-500' }
+    if (name.includes('b.des') || name.includes('design')) return { label: 'B.DES', badgeClass: 'bg-gradient-to-r from-purple-600 to-fuchsia-500 text-white shadow-sm shadow-purple-500/25', borderClass: 'border-purple-300/80 dark:border-purple-800/70 hover:border-purple-500 dark:hover:border-purple-500' }
+    return { label: (program?.tags?.[0] || 'DEGREE').toUpperCase(), badgeClass: 'bg-gradient-to-r from-orange-600 to-amber-500 text-white shadow-sm shadow-orange-500/25', borderClass: 'border-orange-300/80 dark:border-orange-800/70 hover:border-orange-500 dark:hover:border-orange-500' }
   }
 
   // Residential & Mess State (full annual 10-month session rates synced with Hostel.jsx)
@@ -372,19 +372,20 @@ export default function Fees({ go, ask }) {
                 return (
                   <div
                     key={p.id}
-                    className={`group bg-white dark:bg-slate-900 rounded-3xl border ${theme.borderClass} p-6 shadow-xs hover:shadow-lg transition-all flex flex-col justify-between`}
+                    className={`group bg-white dark:bg-slate-900 rounded-3xl border-2 ${theme.borderClass} p-6 shadow-xs hover:shadow-xl transition-all flex flex-col justify-between gap-5`}
                   >
                     <div>
-                      <div className="flex items-center justify-between gap-2 mb-3">
-                        <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${theme.badgeClass}`}>
+                      <div className="flex items-center justify-between gap-2 mb-3.5">
+                        <span className={`inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wide px-3.5 py-1.5 rounded-full ${theme.badgeClass}`}>
+                          <GraduationCap className="w-3.5 h-3.5" />
                           {theme.label}
                         </span>
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold tabular-nums">
-                          {duration} Years · {duration * 2} Sems
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 tabular-nums">
+                          {duration} Yrs · {duration * 2} Sems
                         </span>
                       </div>
 
-                      <h3 className="font-display text-base font-bold text-slate-900 dark:text-white group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors">
+                      <h3 className="font-display text-lg font-extrabold text-slate-900 dark:text-white group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors leading-snug">
                         {p.name}
                       </h3>
                       <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 line-clamp-2 leading-relaxed">
@@ -392,37 +393,43 @@ export default function Fees({ go, ask }) {
                       </p>
                     </div>
 
-                    <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800">
-                      <div className="flex items-baseline justify-between mb-2">
-                        <span className="text-xs text-slate-500 dark:text-slate-400">Base Tuition</span>
-                        <div className="text-right tabular-nums">
-                          <span className="text-lg font-extrabold text-slate-900 dark:text-white">
+                    <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                            Base / Sem
+                          </span>
+                          <span className="text-base font-extrabold text-slate-900 dark:text-white tabular-nums">
                             ₹{semFee.toLocaleString('en-IN')}
                           </span>
-                          <span className="text-[11px] text-slate-400"> / sem</span>
+                        </div>
+                        <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                            Annual Base
+                          </span>
+                          <span className="text-base font-extrabold text-slate-900 dark:text-white tabular-nums">
+                            ₹{annualFee.toLocaleString('en-IN')}
+                          </span>
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-800/40 text-emerald-800 dark:text-emerald-300 font-medium mb-3">
+                      <div className="flex items-center justify-between text-xs py-2 px-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/40 text-emerald-800 dark:text-emerald-300 font-semibold">
                         <span className="flex items-center gap-1.5">
                           <Award className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                           Cat-1 Merit (30% off)
                         </span>
-                        <span className="font-bold tabular-nums">₹{cat1Waiver.toLocaleString('en-IN')}/sem</span>
+                        <span className="font-extrabold tabular-nums">₹{cat1Waiver.toLocaleString('en-IN')}/sem</span>
                       </div>
 
-                      <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-                        <span className="tabular-nums">Annual: ₹{annualFee.toLocaleString('en-IN')}</span>
-                        <button
-                          onClick={() => {
-                            handleProgramChange(p.id)
-                            setActiveTab('estimator')
-                          }}
-                          className="inline-flex items-center gap-1 text-orange-600 dark:text-orange-400 font-bold hover:underline cursor-pointer"
-                        >
-                          Estimate Budget <ArrowRight className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
+                      <button
+                        onClick={() => {
+                          handleProgramChange(p.id)
+                          setActiveTab('estimator')
+                        }}
+                        className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-orange-600 dark:bg-slate-800 dark:hover:bg-orange-600 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        Calculate in Estimator <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   </div>
                 )
