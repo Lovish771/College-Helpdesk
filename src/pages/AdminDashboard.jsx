@@ -883,13 +883,12 @@ export default function AdminDashboard({ go, onOpenAuth }) {
                       <th className="py-3 px-3 font-bold text-center">Earlier</th>
                       <th className="py-3 px-3 font-bold text-center">Now</th>
                       <th className="py-3 px-3 font-bold text-center">Feedback</th>
-                      <th className="py-3 px-4 font-bold text-right">Inspect</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {loadingNlp ? (
                       <tr>
-                        <td colSpan={6} className="py-8 text-center text-slate-400 italic">
+                        <td colSpan={5} className="py-8 text-center text-slate-400 italic">
                           Loading chatbot query evaluation...
                         </td>
                       </tr>
@@ -909,7 +908,7 @@ export default function AdminDashboard({ go, onOpenAuth }) {
                               <p className="text-[11px] text-slate-400 line-clamp-1 mt-0.5">{log.updatedAnswer}</p>
                             </td>
                             <td className="py-3 px-3 text-slate-600 dark:text-slate-300 font-mono text-[11px] whitespace-nowrap">
-                              {log.user}
+                              {maskEmail(log.user)}
                             </td>
                             <td className="py-3 px-3 text-center whitespace-nowrap">
                               {log.beforeAnswered ? (
@@ -925,7 +924,7 @@ export default function AdminDashboard({ go, onOpenAuth }) {
                             <td className="py-3 px-3 text-center whitespace-nowrap">
                               {log.afterAnswered ? (
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
-                                  <CheckCheck className="w-3 h-3" /> Fixed ({Math.round((log.updatedConfidence || 0) * 100)}%)
+                                  <CheckCheck className="w-3 h-3" /> Fixed
                                 </span>
                               ) : (
                                 <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">
@@ -946,24 +945,12 @@ export default function AdminDashboard({ go, onOpenAuth }) {
                                 <span className="text-slate-400 text-[10px]">-</span>
                               )}
                             </td>
-                            <td className="py-3 px-4 text-right whitespace-nowrap">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSelectedComparisonLog(log);
-                                }}
-                                className="px-2.5 py-1 rounded-lg bg-orange-50 dark:bg-orange-950/40 text-orange-600 dark:text-orange-400 hover:bg-orange-600 hover:text-white text-[11px] font-bold transition-colors cursor-pointer"
-                              >
-                                Compare
-                              </button>
-                            </td>
                           </tr>
                         );
                       })
                     ) : (
                       <tr>
-                        <td colSpan={6} className="py-8 text-center text-slate-400 italic">
+                        <td colSpan={5} className="py-8 text-center text-slate-400 italic">
                           No query logs matching filter.
                         </td>
                       </tr>
