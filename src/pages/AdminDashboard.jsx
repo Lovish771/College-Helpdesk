@@ -701,7 +701,7 @@ export default function AdminDashboard({ go, onOpenAuth }) {
                   <Activity className="w-4 h-4 text-slate-400" />
                 </div>
                 <span className="text-2xl sm:text-3xl font-extrabold font-display text-slate-500 dark:text-slate-400 block">
-                  {nlpData?.stats?.earlierAnsweringRate ?? '54.2'}%
+                  {nlpData?.stats?.earlierAnsweringRate ?? 0}%
                 </span>
                 <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
                   Initial baseline rule coverage
@@ -714,10 +714,10 @@ export default function AdminDashboard({ go, onOpenAuth }) {
                   <Zap className="w-4 h-4 text-emerald-500" />
                 </div>
                 <span className="text-2xl sm:text-3xl font-extrabold font-display text-emerald-600 dark:text-emerald-400 block">
-                  {nlpData?.stats?.updatedAnsweringRate ?? '94.6'}%
+                  {nlpData?.stats?.updatedAnsweringRate ?? 0}%
                 </span>
                 <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold mt-1 block">
-                  +{nlpData?.stats?.improvementRate ?? '40.4'}% Better Answering Rate
+                  {(nlpData?.stats?.improvementRate ?? 0) >= 0 ? `+${nlpData?.stats?.improvementRate ?? 0}%` : `${nlpData?.stats?.improvementRate ?? 0}%`} Better Answering Rate
                 </span>
               </div>
 
@@ -727,10 +727,14 @@ export default function AdminDashboard({ go, onOpenAuth }) {
                   <ThumbsUp className="w-4 h-4 text-orange-500" />
                 </div>
                 <span className="text-2xl sm:text-3xl font-extrabold font-display text-orange-600 dark:text-orange-400 block">
-                  {nlpData?.stats?.satisfactionRate ?? '92.4'}%
+                  {(nlpData?.stats?.helpfulCount ?? 0) + (nlpData?.stats?.unhelpfulCount ?? 0) > 0
+                    ? `${nlpData?.stats?.satisfactionRate ?? 0}%`
+                    : '—'}
                 </span>
                 <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
-                  {nlpData?.stats?.helpfulCount ?? 0} helpful · {nlpData?.stats?.unhelpfulCount ?? 0} needs work
+                  {(nlpData?.stats?.helpfulCount ?? 0) + (nlpData?.stats?.unhelpfulCount ?? 0) > 0
+                    ? `${nlpData?.stats?.helpfulCount ?? 0} helpful · ${nlpData?.stats?.unhelpfulCount ?? 0} needs work`
+                    : 'No student feedback yet'}
                 </span>
               </div>
             </div>

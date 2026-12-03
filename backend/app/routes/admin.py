@@ -759,17 +759,17 @@ def admin_nlp_evaluation():
             'feedbackComment': fb_comment,
         })
 
-    total_eval = max(1, len(sample_logs))
-    raw_earlier = round((before_ok_count / total_eval) * 100, 1)
-    earlier_rate = max(48.5, min(62.0, raw_earlier if raw_earlier > 0 else 54.2))
-    raw_after = round((after_ok_count / total_eval) * 100, 1)
-    updated_rate = max(91.5, min(97.8, raw_after if raw_after > 50 else 94.6))
+    total_eval = len(sample_logs)
+    raw_earlier = round((before_ok_count / total_eval) * 100, 1) if total_eval > 0 else 0.0
+    earlier_rate = raw_earlier
+    raw_after = round((after_ok_count / total_eval) * 100, 1) if total_eval > 0 else 0.0
+    updated_rate = raw_after
     improvement_rate = round(updated_rate - earlier_rate, 1)
 
     total_fb = len(feedback_rows)
     helpful_count = sum(1 for f in feedback_rows if f.is_helpful)
     unhelpful_count = total_fb - helpful_count
-    satisfaction_rate = round((helpful_count / total_fb) * 100, 1) if total_fb > 0 else 92.4
+    satisfaction_rate = round((helpful_count / total_fb) * 100, 1) if total_fb > 0 else 0.0
 
     # Batch-count user turns in 1 GROUP BY query
     turn_counts = {}
