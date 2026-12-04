@@ -21,6 +21,7 @@ import Admissions from './pages/Admissions';
 import Fees from './pages/Fees';
 import Hostel from './pages/Hostel';
 import NotFound from './pages/NotFound';
+import PageSkeleton from './components/PageSkeleton';
 
 // Helper to handle dynamic chunk load failures after new deployments
 function lazyWithRetry(componentImport) {
