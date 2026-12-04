@@ -275,11 +275,11 @@ function AppContent() {
         className={`flex flex-1 flex-col ${page === 'chat' ? 'min-h-0 overflow-hidden' : 'pt-16 sm:pt-20 animate-page-enter'}`}
       >
         <ErrorBoundary onReset={() => go('home')}>
-          <Suspense fallback={<div className="flex-1 bg-[#F8FAFC] dark:bg-slate-950" />}>
+          <Suspense fallback={<PageSkeleton />}>
             {page === 'chat' ? (
               <Chatbot chat={chat} go={go} pending={pending} clearPending={() => setPending(null)} onOpenAuth={handleOpenAuth} />
             ) : page === 'admin' && authLoading ? (
-              <div className="flex-1 bg-[#F8FAFC] dark:bg-slate-950" />
+              <PageSkeleton variant="admin" />
             ) : (
               <Page {...props} />
             )}
